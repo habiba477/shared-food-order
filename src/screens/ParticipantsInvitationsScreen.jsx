@@ -1,11 +1,60 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
 import EmptyState from '../components/EmptyState';
+import FormMessage from '../components/FormMessage';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useParticipantsInvitationsViewModel from '../viewmodels/useParticipantsInvitationsViewModel';
 
-export default function ParticipantsInvitationsScreen({ group, onBack, currentUserId }) {
+export default function ParticipantsInvitationsScreen({ groupCode, user, onBack }) {
+  const {
+    status,
+    group,
+    blockedMessage,
+    isSharing,
+    shareError,
+    shareInvitation,
+    retry,
+  } = useParticipantsInvitationsViewModel({
+    groupCode,
+    user,
+  });
+
+  if (status === 'loading') {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Participants" onBack={onBack} />
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.primary} accessibilityLabel="Loading participants" />
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Participants" onBack={onBack} />
+        <EmptyState
+          title="Could not load participants"
+          message="Something went wrong while loading this group order."
+          actionLabel="Try again"
+          onAction={retry}
+        />
+      </ScreenContainer>
+    );
+  }
+
+  if (status === 'forbidden') {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Participants" onBack={onBack} />
+        <EmptyState title="Participants unavailable" message={blockedMessage} />
+      </ScreenContainer>
+    );
+  }
+
   if (!group) {
     return (
       <ScreenContainer>
@@ -14,9 +63,6 @@ export default function ParticipantsInvitationsScreen({ group, onBack, currentUs
       </ScreenContainer>
     );
   }
-
-  const isOrganizer = currentUserId === group.organizerId;
-  const isOpen = group.status === 'Open';
 
   return (
     <ScreenContainer>
@@ -30,12 +76,14 @@ export default function ParticipantsInvitationsScreen({ group, onBack, currentUs
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Group Information</Text>
           <Text style={styles.groupName}>{group.groupName}</Text>
-          <Text style={styles.restaurantName}>{group.provider?.name}</Text>
+          <Text style={styles.restaurantName}>{group.restaurantName}</Text>
 
           <View style={styles.statusRow}>
             <Text style={styles.label}>Group status</Text>
-            <View style={[styles.statusBadge, isOpen ? styles.openBadge : styles.closedBadge]}>
-              <Text style={[styles.statusText, !isOpen && styles.closedText]}>{group.status}</Text>
+            <View style={[styles.statusBadge, group.isOpen ? styles.openBadge : styles.closedBadge]}>
+              <Text style={[styles.statusText, !group.isOpen && styles.closedText]}>
+                {group.statusLabel}
+              </Text>
             </View>
           </View>
         </View>
@@ -45,39 +93,48 @@ export default function ParticipantsInvitationsScreen({ group, onBack, currentUs
           <Text style={styles.description}>
             Share this code with anyone who wants to join your group order.
           </Text>
+          {group.invitationNote && <Text style={styles.invitationNote}>{group.invitationNote}</Text>}
 
           <View style={styles.codeBox}>
             <Text style={styles.codeLabel}>INVITATION CODE</Text>
             <Text style={styles.codeText}>{group.code}</Text>
           </View>
 
-          <AppButton title="Share Invitation" onPress={() => {}} style={styles.shareButton} />
+          <FormMessage message={shareError} />
+          <AppButton
+            title={isSharing ? 'Opening...' : 'Share Invitation'}
+            onPress={shareInvitation}
+            disabled={isSharing || !group.canShare}
+            style={styles.shareButton}
+          />
         </View>
 
         <View style={styles.card}>
           <View style={styles.participantsHeader}>
             <Text style={styles.sectionTitle}>Participants</Text>
             <View style={styles.countBadge}>
-              <Text style={styles.countText}>{group.participants.length}</Text>
+              <Text style={styles.countText}>{group.participantCount}</Text>
             </View>
           </View>
 
+          {group.participants.length === 0 && (
+            <Text style={styles.emptyParticipants}>No participants yet.</Text>
+          )}
+
           {group.participants.map((participant) => (
-            <View key={participant.id} style={styles.participantRow}>
+            <View key={participant.key} style={styles.participantRow}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{participant.name.charAt(0).toUpperCase()}</Text>
+                <Text style={styles.avatarText}>{participant.initial}</Text>
               </View>
 
               <View style={styles.participantInfo}>
                 <Text style={styles.participantName}>{participant.name}</Text>
-                {participant.id === group.organizerId && (
-                  <Text style={styles.organizerLabel}>Organizer</Text>
-                )}
+                {participant.isOrganizer && <Text style={styles.organizerLabel}>Organizer</Text>}
               </View>
             </View>
           ))}
 
-          {isOrganizer && (
+          {group.isOrganizer && (
             <Text style={styles.organizerNote}>You are the organizer of this group.</Text>
           )}
         </View>
@@ -89,6 +146,11 @@ export default function ParticipantsInvitationsScreen({ group, onBack, currentUs
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
@@ -156,6 +218,15 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginTop: spacing.sm,
     marginBottom: spacing.md,
+  },
+  invitationNote: {
+    ...typography.label,
+    color: colors.danger,
+    marginBottom: spacing.md,
+  },
+  emptyParticipants: {
+    ...typography.body,
+    color: colors.textMuted,
   },
   codeBox: {
     backgroundColor: colors.primaryTint,

@@ -6,9 +6,6 @@ import { Alert, StyleSheet, View } from 'react-native';
 import TabBar from './src/components/TabBar';
 
 import {
-  cancelGroup,
-  createGroup,
-  finalizeGroup,
   getGroupDetails,
 } from './src/repositories/groupRepository';
 
@@ -229,8 +226,7 @@ export default function App() {
               navigate('details', { providerId: provider.providerId })
             }
             onStartGroup={(provider) => {
-              setIsGroupOrder(true);
-              setActiveRestaurant(provider);
+              // Group-order mode is switched on by onCreated, once a group exists.
               navigate('createGroup', { providerId: provider.providerId });
             }}
           />
@@ -242,10 +238,9 @@ export default function App() {
             user={user}
             onBack={goBack}
             onJoined={(groupCode) => {
-              setIsGroupOrder(true);
-
               const group = getGroupDetails(groupCode);
               if (group) {
+                setIsGroupOrder(true);
                 setActiveRestaurant(getProviderById(group.providerId));
               }
 
@@ -254,53 +249,28 @@ export default function App() {
           />
         );
 
-      case 'groupDetails': {
-        const group = getGroupDetails(params.groupCode);
-
-        const refresh = () => {
-          setStack((previous) => [...previous]);
-        };
-
+      case 'groupDetails':
         return (
           <GroupOrderDetailsScreen
-            group={group}
-            currentUserId={user?.userId}
+            groupCode={params.groupCode}
+            user={user}
             onBack={goBack}
-            onViewMenu={() => {
+            onViewMenu={(providerId) => {
               setIsGroupOrder(true);
-              setActiveRestaurant(getProviderById(group?.providerId));
-              navigate('menu', { providerId: group?.providerId });
+              setActiveRestaurant(getProviderById(providerId));
+              navigate('menu', { providerId });
             }}
             onViewParticipants={() =>
               navigate('participants', { groupCode: params.groupCode })
             }
-            onFinalize={() => {
-              const { error } = finalizeGroup(params.groupCode, user);
-
-              if (error) {
-                Alert.alert('Could not finalize', error);
-              } else {
-                refresh();
-              }
-            }}
-            onCancel={() => {
-              const { error } = cancelGroup(params.groupCode, user);
-
-              if (error) {
-                Alert.alert('Could not cancel', error);
-              } else {
-                refresh();
-              }
-            }}
           />
         );
-      }
 
       case 'participants':
         return (
           <ParticipantsInvitationsScreen
-            group={getGroupDetails(params.groupCode)}
-            currentUserId={user?.userId}
+            groupCode={params.groupCode}
+            user={user}
             onBack={goBack}
           />
         );
@@ -309,15 +279,13 @@ export default function App() {
         return (
           <CreateGroupOrderScreen
             providerId={params.providerId}
-            provider={getProviderById(params.providerId)}
+            user={user}
             onBack={goBack}
-            onCreate={(groupData) => {
-              const group = createGroup({ ...groupData, organizer: user });
-
+            onCreated={(groupCode) => {
               setIsGroupOrder(true);
-              setActiveRestaurant(getProviderById(group.providerId));
+              setActiveRestaurant(getProviderById(params.providerId));
 
-              replaceTop('groupDetails', { groupCode: group.code });
+              replaceTop('groupDetails', { groupCode });
             }}
           />
         );

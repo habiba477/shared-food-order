@@ -1,5 +1,7 @@
 # MVVM architecture of Student 1's screens
 
+> **Update (Student 2 integration):** the group-ordering screens (Create, Join, Group Details, Participants & Invitations) now also follow MVVM, each with its own ViewModel in `src/viewmodels` and guarded by the architecture test. Camera permission, app-foreground and share behaviour live in `src/hooks` (`useCameraPermission`, `useOnAppActive`, `useShareInvitation`, `useLoadedGroup`). `GroupOrderSummaryScreen` and the other modules below remain Phase 1 code. The Node group tests run with `npm run test:group`.
+
 Scope: **Home, Browse Restaurants (with GPS "Nearest to you" and the Google map), Restaurant Details, Menu and Food Details.**
 
 **Only these four screens (and `RestaurantMap`) follow MVVM.** The other students' modules (group ordering, cart and orders,

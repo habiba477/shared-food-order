@@ -16,7 +16,7 @@ export const ROOT = path.resolve(__dirname, '..', '..');
 // Configuration
 // ---------------------------------------------------------------------------
 
-// Student 1's screens and the ViewModel each one must use.
+// Student 1's and Student 2's (group ordering) screens and the ViewModel each one must use.
 export const SCREEN_VIEWMODELS = {
   'src/screens/HomeScreen.jsx': 'src/viewmodels/useHomeViewModel',
   'src/screens/BrowseRestaurantsScreen.jsx': 'src/viewmodels/useBrowseRestaurantsViewModel',

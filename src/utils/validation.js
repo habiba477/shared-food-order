@@ -1,3 +1,12 @@
+import {
+  CODE_CHARACTERS,
+  CODE_LENGTH,
+  getDeliveryNotesError,
+  getGroupNameError,
+  normalizeCode,
+} from '../models/group.js';
+import { parseDeadline } from './deadline.js';
+
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
@@ -72,6 +81,52 @@ function collectErrors(checks) {
     if (message) errors[field] = message;
   });
   return errors;
+}
+
+// ---- Group ordering validation ----
+
+// The group name and delivery notes rules live in the Group Model so the
+// repository enforces them too. These wrappers let the form show them early.
+export function validateGroupName(groupName) {
+  return getGroupNameError(groupName);
+}
+
+// The deadline must be a valid date/time that is still in the future.
+export function validateDeadline(deadline, now = new Date()) {
+  const result = parseDeadline(deadline, now);
+  if (result.error) return result.error;
+  if (result.date.getTime() <= now.getTime()) {
+    return 'The deadline must be in the future. Choose a later time.';
+  }
+  return null;
+}
+
+export function validateDeliveryNotes(deliveryNotes) {
+  return getDeliveryNotesError(deliveryNotes);
+}
+
+export function validateCreateGroupForm({ groupName, deadline, deliveryNotes }, now = new Date()) {
+  return collectErrors({
+    groupName: validateGroupName(groupName),
+    deadline: validateDeadline(deadline, now),
+    deliveryNotes: validateDeliveryNotes(deliveryNotes),
+  });
+}
+
+export function validateInvitationCode(code) {
+  const value = normalizeCode(code);
+  if (!value) return 'Please enter a group invitation code.';
+  if (value.length !== CODE_LENGTH) {
+    return `Invitation codes are ${CODE_LENGTH} characters long.`;
+  }
+  if ([...value].some((character) => !CODE_CHARACTERS.includes(character))) {
+    return 'Invitation codes use letters and numbers, but never I, O, 0 or 1.';
+  }
+  return null;
+}
+
+export function validateJoinGroupForm({ groupCode }) {
+  return collectErrors({ groupCode: validateInvitationCode(groupCode) });
 }
 
 export function validateLoginForm({ email, password }) {
