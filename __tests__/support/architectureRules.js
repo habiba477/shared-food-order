@@ -25,7 +25,10 @@ export const SCREEN_VIEWMODELS = {
 };
 
 // Presentation components that must be pure Views (everything arrives through props).
-export const PURE_VIEW_COMPONENTS = ['src/components/RestaurantMap.jsx'];
+export const PURE_VIEW_COMPONENTS = [
+  'src/components/RestaurantMap.jsx',
+  'src/components/RestaurantLocationMap.jsx',
+];
 
 // Presentation-only hooks a View may use (UI lifecycle, no business logic or data access).
 export const PRESENTATION_HOOKS = ['src/hooks/useMapLoadState'];
