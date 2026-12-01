@@ -1,0 +1,2 @@
+// Stand-in for .css imports in Jest (see moduleNameMapper in jest.config.js).
+module.exports = {};
