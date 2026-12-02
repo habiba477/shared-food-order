@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 
 // True when the build was made with a Google Maps API key (see app.config.js).
 // Only this boolean reaches the JavaScript bundle, never the key itself.
+// In Expo Go this is false: the map did not load there when tried, and our own key cannot be used in it.
 export function isGoogleMapsConfigured() {
   return Boolean(Constants.expoConfig?.extra?.googleMapsConfigured);
 }

@@ -5,11 +5,14 @@ import AuthLayout from '../components/AuthLayout';
 import FormMessage from '../components/FormMessage';
 import TextField from '../components/TextField';
 import { mockRegister } from '../services/mockAuth';
+import { isSupabaseConfigured } from '../services/supabase';
+import { signUp } from '../services/authService';
 import { colors, spacing, typography } from '../theme/theme';
 import { validateSignUpForm } from '../utils/validation';
+import { getDatabaseErrorMessage } from '../utils/errors';
 
-// Sign Up. onSignUp(user) is called after a successful mock registration,
-// onGoToLogin switches back to the Login screen.
+// Sign Up creates an account through Supabase Auth when configured.
+// The mock registration path remains available for isolated UI tests.
 export default function SignUpScreen({ onSignUp, onGoToLogin }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -17,6 +20,7 @@ export default function SignUpScreen({ onSignUp, onGoToLogin }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Editing a field clears that field's old error and the form-level message.
   const updateField = (field, setter) => (text) => {
@@ -25,18 +29,31 @@ export default function SignUpScreen({ onSignUp, onGoToLogin }) {
     setFormError(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const nextErrors = validateSignUpForm({ fullName, email, password, confirmPassword });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // The password is deliberately not passed on: the mock never stores it.
-    const result = mockRegister({ fullName, email });
-    if (result.error) {
-      setFormError(result.error);
-      return;
-    }
-    onSignUp(result.user);
+    setIsSubmitting(true);
+    try {
+      if (isSupabaseConfigured) {
+        const result = await signUp({ fullName, email, password });
+        if (result.needsEmailConfirmation) {
+          setFormError('Account created. Please check your email and confirm your address before logging in.');
+          return;
+        }
+        await onSignUp(result.user);
+      } else {
+        const result = mockRegister({ fullName, email });
+        if (result.error) { setFormError(result.error); return; }
+        onSignUp(result.user);
+      }
+    } catch (error) {
+      const message = String(error?.message || '').toLowerCase();
+      setFormError(message.includes('already registered') || message.includes('already been registered')
+        ? 'An account with this email already exists. Try logging in instead.'
+        : getDatabaseErrorMessage(error));
+    } finally { setIsSubmitting(false); }
   };
 
   return (
@@ -82,7 +99,7 @@ export default function SignUpScreen({ onSignUp, onGoToLogin }) {
         autoCapitalize="none"
         autoComplete="new-password"
       />
-      <AppButton title="Sign up" onPress={handleSubmit} />
+      <AppButton title={isSubmitting ? "Please wait..." : "Sign up"} onPress={handleSubmit} disabled={isSubmitting} />
 
       <View style={styles.switchRow}>
         <Text style={styles.switchText}>Already have an account?</Text>

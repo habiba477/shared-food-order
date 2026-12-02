@@ -5,39 +5,20 @@ import ScreenContainer from '../components/ScreenContainer';
 import { providerImages } from '../constants/images';
 import { colors, radius, spacing, typography } from '../theme/theme';
 
-const orders = [
-  {
-    id: 'ORD-1001',
-    providerId: 'p5',
-    restaurant: 'Burger Yard',
-    items: '2 Burgers, 1 Fries, 2 Drinks',
-    date: 'Oct 20, 2026',
-    total: 420,
-    status: 'Completed',
-  },
-  {
-    id: 'ORD-1002',
-    providerId: 'p7',
-    restaurant: 'Pasta Corner',
-    items: '1 Penne Arrabbiata, 1 Margherita Pizza',
-    date: 'Oct 18, 2026',
-    total: 350,
-    status: 'Completed',
-  },
-  {
-    id: 'ORD-1003',
-    providerId: 'p6',
-    restaurant: 'Green Bowl',
-    items: '2 Quinoa Power Bowls',
-    date: 'Oct 15, 2026',
-    total: 280,
-    status: 'Cancelled',
-  },
-];
 
-const filters = ['All', 'Completed', 'Cancelled'];
 
-export default function OrderHistoryScreen({ onReorder }) {
+const filters = ['All', 'Processing', 'Completed', 'Cancelled'];
+
+export default function OrderHistoryScreen({ onReorder, orders: savedOrders = [] }) {
+  const orders = savedOrders.map((order) => ({
+    id: order.reference || order.id,
+    providerId: order.restaurantId,
+    restaurant: order.restaurantName || 'Restaurant',
+    items: (order.items || []).map((item) => `${item.quantity} ${item.name}`).join(', '),
+    date: new Date(order.createdAt).toLocaleDateString(),
+    total: Number(order.total || 0) / 100,
+    status: order.status === 'Order placed' ? 'Processing' : order.status === 'Delivered' ? 'Completed' : order.status,
+  }));
   const [selectedFilter, setSelectedFilter] = useState('All');
 
   const filteredOrders =

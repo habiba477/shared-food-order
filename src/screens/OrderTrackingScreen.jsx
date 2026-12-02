@@ -14,7 +14,7 @@ const statuses = [
   { title: 'Delivered', detail: 'Enjoy your meal!', time: 'Final step' },
 ];
 
-export default function OrderTrackingScreen({ onBack, address, onFinish }) {
+export default function OrderTrackingScreen({ onBack, address, reference = 'AK-2048', onFinish, onStatusChange }) {
   const [activeStep, setActiveStep] = useState(0);
 
   const addressLine = [
@@ -34,7 +34,7 @@ export default function OrderTrackingScreen({ onBack, address, onFinish }) {
             <Image source={icons.check} style={styles.successImage} />
           </View>
           <Text style={styles.title}>Order placed!</Text>
-          <Text style={styles.subtitle}>Reference #AK-2048</Text>
+          <Text style={styles.subtitle}>Reference #{reference}</Text>
           <View style={styles.etaCard}>
             <Text style={styles.etaLabel}>ESTIMATED DELIVERY</Text>
             <Text style={styles.etaValue}>
@@ -88,7 +88,11 @@ export default function OrderTrackingScreen({ onBack, address, onFinish }) {
         {activeStep < statuses.length - 1 ? (
           <TouchableOpacity
             style={styles.nextButton}
-            onPress={() => setActiveStep(activeStep + 1)}
+            onPress={() => {
+              const nextStep = activeStep + 1;
+              setActiveStep(nextStep);
+              onStatusChange?.(statuses[nextStep].title === 'Delivered' ? 'Delivered' : statuses[nextStep].title);
+            }}
           >
             <Text style={styles.nextButtonText}>Next status →</Text>
           </TouchableOpacity>

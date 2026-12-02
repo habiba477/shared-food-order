@@ -6,16 +6,20 @@ import FormMessage from '../components/FormMessage';
 import TextField from '../components/TextField';
 import { currentUser } from '../data/mockData';
 import { mockLogin } from '../services/mockAuth';
+import { isSupabaseConfigured } from '../services/supabase';
+import { signIn } from '../services/authService';
 import { colors, spacing, typography } from '../theme/theme';
 import { validateLoginForm } from '../utils/validation';
+import { getDatabaseErrorMessage } from '../utils/errors';
 
-// Login. onLogin(user) is called after a successful mock login,
-// onGoToSignUp switches to the Sign Up screen.
+// Login uses Supabase Auth when the project is configured.
+// The local demo account remains available for isolated UI tests.
 export default function LoginScreen({ onLogin, onGoToSignUp }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Editing a field clears that field's old error and the form-level message.
   const updateField = (field, setter) => (text) => {
@@ -24,17 +28,27 @@ export default function LoginScreen({ onLogin, onGoToSignUp }) {
     setFormError(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const nextErrors = validateLoginForm({ email, password });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const result = mockLogin(email);
-    if (result.error) {
-      setFormError(result.error);
-      return;
-    }
-    onLogin(result.user);
+    setIsSubmitting(true);
+    try {
+      if (isSupabaseConfigured) {
+        const authenticatedUser = await signIn(email, password);
+        await onLogin(authenticatedUser);
+      } else {
+        const result = mockLogin(email);
+        if (result.error) { setFormError(result.error); return; }
+        onLogin(result.user);
+      }
+    } catch (error) {
+      const message = String(error?.message || '').toLowerCase();
+      setFormError(message.includes('invalid login credentials')
+        ? 'Email or password is incorrect. Please check your details and try again.'
+        : getDatabaseErrorMessage(error));
+    } finally { setIsSubmitting(false); }
   };
 
   return (
@@ -61,14 +75,14 @@ export default function LoginScreen({ onLogin, onGoToSignUp }) {
         autoCapitalize="none"
         autoComplete="password"
       />
-      <AppButton title="Log in" onPress={handleSubmit} />
+      <AppButton title={isSubmitting ? "Please wait..." : "Log in"} onPress={handleSubmit} disabled={isSubmitting} />
 
       <View style={styles.switchRow}>
         <Text style={styles.switchText}>New here?</Text>
         <AppButton title="Create an account" variant="text" onPress={onGoToSignUp} />
       </View>
 
-      <Text style={styles.hint}>Demo account: {currentUser.email} (any password)</Text>
+      {!isSupabaseConfigured ? <Text style={styles.hint}>Demo account: {currentUser.email} (any password)</Text> : null}
     </AuthLayout>
   );
 }

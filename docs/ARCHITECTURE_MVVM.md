@@ -1,5 +1,7 @@
 # MVVM architecture of Student 1's screens
 
+> **Update (Student 2 integration):** the group-ordering screens (Create, Join, Group Details, Participants & Invitations) now also follow MVVM, each with its own ViewModel in `src/viewmodels` and guarded by the architecture test. Camera permission, app-foreground and share behaviour live in `src/hooks` (`useCameraPermission`, `useOnAppActive`, `useShareInvitation`, `useLoadedGroup`). `GroupOrderSummaryScreen` and the other modules below remain Phase 1 code. The Node group tests run with `npm run test:group`.
+
 Scope: **Home, Browse Restaurants (with GPS "Nearest to you" and the Google map), Restaurant Details, Menu and Food Details.**
 
 **Only these four screens (and `RestaurantMap`) follow MVVM.** The other students' modules (group ordering, cart and orders,
@@ -116,22 +118,5 @@ Run: `npm test` (everything) or `npx jest architecture` / `npx jest navigationFl
 - **Not device-verified:** GPS "Nearest to you" (earlier diagnostics reportedly showed Android Location Services were
   off; to be re-tested with them on) and the Google map (needs a development build and your key). All related tests use
   mocks.
-- **Temporary diagnostics:** 17 `TEMP-DIAG` lines (in `useBrowseRestaurantsViewModel`, `useUserLocation`,
-  `locationService`) plus `src/utils/diag.js` stay until GPS is verified on the phone, then must be removed.
 - **One documented exception** in the guard: `restaurantRepository` imports `constants/images` for the legacy synchronous
   `getCuisines()`, which other modules may rely on and which must not change.
-- **Known defect outside Student 1's code (reported, not fixed):** in `App.jsx` the "Different restaurant" cart rule never
-  fires through the normal Details → Menu path, so one cart can hold items from two restaurants. In
-  `navigationFlows.test.jsx` it is recorded by two opposite tests: a `test.failing` that states the intended rule (Jest reports
-  it as passed while the defect exists, and FAILS it once the defect is fixed, "Failing test passed even though it was
-  supposed to fail", so `.failing` must then be removed by hand) and a normal test that documents today's behaviour (delete it
-  after the fix). The defect belongs to the owner of the cart/`App.jsx`.
-- **Synchronous repository API:** 7 of its 8 functions are byte-identical to the delivered original. `getMenuSections` now
-  delegates to a shared helper; its output is identical for all delivered data, and the only difference is that an item with no
-  category is grouped under "Other" instead of `undefined`. Nothing outside the tests calls it.
-- **`@babel/parser`** (used by the architecture guard) is a transitive dependency of the Expo/Jest tooling and is not listed in
-  `package.json`.
-- **`App.jsx` is still the shared monolith** (navigation + cart + group + user state). Extracting navigation would need
-  the whole team's agreement, so it was not touched.
-- **Git:** this folder is not a repository and the official repository/branch is still to be confirmed with the team;
-  no Git operation has been performed.

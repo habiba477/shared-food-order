@@ -1,49 +1,29 @@
-import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
+import FormMessage from '../components/FormMessage';
+import QrScannerModal from '../components/QrScannerModal';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import TextField from '../components/TextField';
 import { icons } from '../constants/images';
-import { GROUP_STATUS, getGroupDetails, joinGroup } from '../repositories/groupRepository';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useJoinGroupOrderViewModel from '../viewmodels/useJoinGroupOrderViewModel';
 
 export default function JoinGroupOrderScreen({ user, onBack, onJoined }) {
-  const [groupCode, setGroupCode] = useState('');
-  const [error, setError] = useState('');
-  const [foundGroup, setFoundGroup] = useState(null);
-
-  const isOpen = foundGroup?.status === GROUP_STATUS.open;
-
-  const handleFindGroup = () => {
-    if (!groupCode.trim()) {
-      setError('Please enter a group invitation code.');
-      return;
-    }
-
-    const group = getGroupDetails(groupCode);
-
-    if (!group) {
-      setFoundGroup(null);
-      setError('Group not found. Check the code and try again.');
-      return;
-    }
-
-    setError('');
-    setFoundGroup(group);
-  };
-
-  const handleConfirmJoin = () => {
-    const result = joinGroup(foundGroup.code, user);
-
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    setError('');
-    onJoined(result.group.code);
-  };
+  const {
+    groupCode,
+    errors,
+    formError,
+    foundGroup,
+    isSearching,
+    isJoining,
+    isBusy,
+    setGroupCode,
+    findGroup,
+    confirmJoin,
+    openScanner,
+    scanner,
+  } = useJoinGroupOrderViewModel({ user, onJoined });
 
   return (
     <ScreenContainer>
@@ -70,49 +50,56 @@ export default function JoinGroupOrderScreen({ user, onBack, onJoined }) {
             </Text>
           </View>
 
+          <FormMessage message={formError} />
+
           <TextField
             label="Group Invitation Code *"
             value={groupCode}
-            onChangeText={(text) => {
-              setGroupCode(text);
-              setError('');
-              setFoundGroup(null);
-            }}
-            error={error}
+            onChangeText={setGroupCode}
+            error={errors.groupCode}
             placeholder="Enter your group code"
             autoCapitalize="characters"
             autoCorrect={false}
             returnKeyType="done"
-            onSubmitEditing={handleFindGroup}
+            onSubmitEditing={findGroup}
+            editable={!isBusy}
           />
 
           {!foundGroup ? (
-            <AppButton title="Find Group" onPress={handleFindGroup} />
+            <AppButton
+              title={isSearching ? 'Searching...' : 'Find Group'}
+              onPress={findGroup}
+              disabled={isBusy}
+            />
           ) : (
             <View style={styles.groupCard}>
-              <Text style={styles.groupLabel}>GROUP FOUND · {foundGroup.status.toUpperCase()}</Text>
+              <Text style={styles.groupLabel}>GROUP FOUND · {foundGroup.statusLabel}</Text>
               <Text style={styles.groupName}>{foundGroup.groupName}</Text>
-              <Text style={styles.groupDetail}>
-                Restaurant: {foundGroup.provider?.name ?? 'Unknown restaurant'}
-              </Text>
+              <Text style={styles.groupDetail}>Restaurant: {foundGroup.restaurantName}</Text>
               <Text style={styles.groupDetail}>Deadline: {foundGroup.deadline}</Text>
               <Text style={styles.groupDetail}>Organizer: {foundGroup.organizerName}</Text>
 
-              {isOpen ? (
-                <AppButton title="Join this group" onPress={handleConfirmJoin} />
+              {foundGroup.blockedMessage ? (
+                <Text style={styles.closedText}>{foundGroup.blockedMessage}</Text>
               ) : (
-                <Text style={styles.closedText}>
-                  This group is {foundGroup.status.toLowerCase()} and can no longer be joined.
-                </Text>
+                <AppButton
+                  title={isJoining ? 'Joining...' : 'Join this group'}
+                  onPress={confirmJoin}
+                  disabled={isBusy}
+                />
               )}
             </View>
           )}
+
+          <AppButton title="Scan QR Code" variant="secondary" onPress={openScanner} disabled={isBusy} />
 
           <Text style={styles.footerText}>
             By joining, you'll be able to select your own items from the group's restaurant menu.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <QrScannerModal {...scanner} />
     </ScreenContainer>
   );
 }

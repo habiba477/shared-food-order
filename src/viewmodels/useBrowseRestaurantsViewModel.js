@@ -7,7 +7,6 @@ import { openAppSettings } from '../services/deviceSettings';
 import { hasLocationPermission } from '../services/locationService';
 import { isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 import { ERROR_CODES, isRetryable } from '../utils/errors';
-import { diag, round2 } from '../utils/diag'; // TEMP-DIAG
 import { getDistanceLabel, groupByLocation, withDistances } from '../utils/geo';
 import {
   MAX_SEARCH_LENGTH,
@@ -72,7 +71,6 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   );
 
   const handleNearestPress = async () => {
-    diag('2 handleNearestPress entered', { locating, nearest }); // TEMP-DIAG
     if (locating) return;
     if (nearest) {
       setNearest(false);
@@ -80,24 +78,10 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       return;
     }
     const located = await locate();
-    diag('3 locate() resolved in screen', { located }); // TEMP-DIAG
     if (located) {
       setNearest(true);
     }
   };
-
-  // TEMP-DIAG: log every change of the values that drive the sorted list
-  useEffect(() => {
-    diag('R state', {
-      nearest,
-      locating,
-      hasLocation: Boolean(location),
-      user: location && { lat: round2(location.latitude), lng: round2(location.longitude) },
-      locationError: locationError?.code ?? null,
-      results: results?.length ?? null,
-      firstThree: displayed?.slice(0, 3).map((p) => [p.providerId, p.distanceKm === undefined ? 'no-distanceKm' : round2(p.distanceKm)]),
-    });
-  }, [nearest, locating, location, locationError, results, displayed]);
 
   // List / Map views share the same search, cuisine filters and sorting.
   const [view, setView] = useState('list');
@@ -214,7 +198,6 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       clearFilters,
       retry: reload,
       toggleNearest: () => {
-        diag('1 chip onPress FIRED'); // TEMP-DIAG
         handleNearestPress();
       },
       retryLocation: () => {

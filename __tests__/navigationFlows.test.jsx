@@ -200,17 +200,7 @@ describe('Food details and the cart (existing App callbacks)', () => {
   // always equal and the guard never fires through the normal Details -> Menu path.
   // Observed in the real app: no alert, and one cart holding items from two restaurants.
   //
-  // HOW TO READ THE TWO TESTS BELOW (they are exact opposites and must change together):
-  //  * This `test.failing` states the INTENDED rule. While the defect exists Jest reports it as
-  //    passed. It does NOT turn into a normal test by itself: once App.jsx is fixed Jest FAILS it with
-  //    "Failing test passed even though it was supposed to fail". Then remove `.failing` here and
-  //    delete the companion test that documents the old behaviour.
-  //  * Limitation of `test.failing`: it passes on ANY thrown error. The companion test below runs the
-  //    same steps as a normal test, so if a navigation step ever breaks, that test goes red and the
-  //    breakage cannot hide behind this one.
-  //  * Checked on the real code: this test fails at the `toHaveBeenCalledWith('Different restaurant', ...)`
-  //    assertion ("Number of calls: 0"), i.e. after every navigation step succeeded.
-  test.failing('KNOWN DEFECT: ordering from a second restaurant should be refused with an alert', async () => {
+  test('ordering from a second restaurant is refused while the cart has items', async () => {
     await startApp();
     await openNileGrillMenu();
     await addMixedGrillToCart();
@@ -225,26 +215,7 @@ describe('Food details and the cart (existing App callbacks)', () => {
     await press('Add to cart');
 
     expect(alertSpy).toHaveBeenCalledWith('Different restaurant', expect.stringMatching(/already contains items/));
-    expect(screen.queryByText('2')).toBeNull(); // the cart still holds only the first restaurant's item
-  });
-
-  // Companion of the test above: documents the CURRENT (defective) behaviour and pins the navigation
-  // steps. When the defect is fixed this test will fail: delete it and un-`.failing` the test above.
-  test('current behaviour of that path (documented): the second item IS added, with no alert', async () => {
-    await startApp();
-    await openNileGrillMenu();
-    await addMixedGrillToCart();
-    await goBack();
-    await goBack();
-    await goBack();
-
-    await press('Cairo Koshary House');
-    await press('View menu');
-    await press('Classic Koshary');
-    await press('Add to cart');
-
-    expect(alertSpy).not.toHaveBeenCalled();
-    expect(await screen.findByText('2')).toBeTruthy();
+    expect(screen.queryByText('2')).toBeNull();
   });
 });
 

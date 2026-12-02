@@ -1,39 +1,26 @@
-import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
+import FormMessage from '../components/FormMessage';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import TextField from '../components/TextField';
 import { colors, radius, spacing, typography } from '../theme/theme';
+import useCreateGroupOrderViewModel from '../viewmodels/useCreateGroupOrderViewModel';
 
-export default function CreateGroupOrderScreen({ providerId, provider, onBack, onCreate }) {
-  const [groupName, setGroupName] = useState('');
-  const [deadline, setDeadline] = useState('');
-  const [deliveryNotes, setDeliveryNotes] = useState('');
-  const [errors, setErrors] = useState({});
-
-  const handleCreateGroup = () => {
-    const newErrors = {};
-
-    if (!groupName.trim()) {
-      newErrors.groupName = 'Please enter a group name.';
-    }
-    if (!deadline.trim()) {
-      newErrors.deadline = 'Please enter an order deadline.';
-    }
-
-    setErrors(newErrors);
-    if (Object.keys(newErrors).length > 0) {
-      return;
-    }
-
-    onCreate({
-      groupName: groupName.trim(),
-      deadline: deadline.trim(),
-      deliveryNotes: deliveryNotes.trim(),
-      providerId,
-    });
-  };
+export default function CreateGroupOrderScreen({ providerId, user, onBack, onCreated }) {
+  const {
+    providerName,
+    groupName,
+    deadline,
+    deliveryNotes,
+    errors,
+    formError,
+    isSubmitting,
+    setGroupName,
+    setDeadline,
+    setDeliveryNotes,
+    submit,
+  } = useCreateGroupOrderViewModel({ providerId, user, onCreated });
 
   return (
     <ScreenContainer>
@@ -54,30 +41,29 @@ export default function CreateGroupOrderScreen({ providerId, provider, onBack, o
 
           <View style={styles.restaurantCard}>
             <Text style={styles.restaurantLabel}>SELECTED RESTAURANT</Text>
-            <Text style={styles.restaurantName}>{provider?.name || 'Selected restaurant'}</Text>
+            <Text style={styles.restaurantName}>{providerName}</Text>
           </View>
+
+          <FormMessage message={formError} />
 
           <TextField
             label="Group Name *"
             value={groupName}
-            onChangeText={(text) => {
-              setGroupName(text);
-              setErrors({ ...errors, groupName: '' });
-            }}
+            onChangeText={setGroupName}
             error={errors.groupName}
             placeholder="e.g. Friday Lunch"
             autoCapitalize="words"
+            editable={!isSubmitting}
           />
 
           <TextField
             label="Order Deadline *"
             value={deadline}
-            onChangeText={(text) => {
-              setDeadline(text);
-              setErrors({ ...errors, deadline: '' });
-            }}
+            onChangeText={setDeadline}
             error={errors.deadline}
             placeholder="e.g. Today at 2:00 PM"
+            autoCorrect={false}
+            editable={!isSubmitting}
           />
           <Text style={styles.helperText}>
             Enter when your group should stop accepting orders.
@@ -87,12 +73,18 @@ export default function CreateGroupOrderScreen({ providerId, provider, onBack, o
             label="Delivery Notes (Optional)"
             value={deliveryNotes}
             onChangeText={setDeliveryNotes}
+            error={errors.deliveryNotes}
             placeholder="e.g. Deliver to Building A"
             multiline
             textAlignVertical="top"
+            editable={!isSubmitting}
           />
 
-          <AppButton title="Create Group" onPress={handleCreateGroup} />
+          <AppButton
+            title={isSubmitting ? 'Creating...' : 'Create Group'}
+            onPress={submit}
+            disabled={isSubmitting}
+          />
 
           <Text style={styles.footerText}>
             You can invite participants after creating your group.

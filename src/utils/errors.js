@@ -84,3 +84,17 @@ export function sourceError(code) {
   error.code = code;
   return error;
 }
+
+
+export function getDatabaseErrorMessage(error) {
+  const code = error?.code;
+  if (code === '42501') return 'You do not have permission to make this change. Please sign in and try again.';
+  if (code === 'PGRST116') return 'We could not find that information. Please refresh and try again.';
+  if (code === '23505') return 'This record already exists. Please refresh and try again.';
+  if (code === 'PGRST204') return 'The saved data is out of date. Please refresh the app and try again.';
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('network') || message.includes('fetch') || message.includes('offline')) {
+    return 'Unable to connect. Check your internet connection and try again.';
+  }
+  return 'Something went wrong. Please try again.';
+}

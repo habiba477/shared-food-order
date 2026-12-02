@@ -26,8 +26,9 @@ export default function UserProfileScreen({
   const [email, setEmail] = useState(
     user?.email || ''
   );
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const cleanName = displayName.trim();
     const cleanEmail = email.trim();
 
@@ -39,16 +40,13 @@ export default function UserProfileScreen({
       return;
     }
 
-    onSave?.({
-      ...user,
-      displayName: cleanName,
-      email: cleanEmail,
-    });
-
-    Alert.alert(
-      'Profile updated',
-      'Your profile information has been saved.'
-    );
+    setIsSaving(true);
+    try {
+      const saved = await onSave?.({ ...user, displayName: cleanName, email: cleanEmail });
+      if (saved !== false) Alert.alert('Profile updated', 'Your profile information has been saved.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -99,8 +97,9 @@ export default function UserProfileScreen({
 
           <View style={styles.saveButton}>
             <AppButton
-              title="Save Changes"
+              title={isSaving ? "Saving..." : "Save Changes"}
               onPress={handleSave}
+              disabled={isSaving}
             />
           </View>
         </View>

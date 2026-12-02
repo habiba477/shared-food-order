@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import useAsyncData from '../hooks/useAsyncData';
 import { summarizeMenu } from '../models/MenuItem';
-import { isRestaurantOrderable } from '../models/Restaurant';
+import { hasCoordinates, isRestaurantOrderable } from '../models/Restaurant';
 import { fetchMenu } from '../repositories/restaurantRepository';
+import { isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 
 // ViewModel for the Restaurant Details screen.
 //
@@ -54,6 +55,20 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
     ];
   }
 
+  // Small location map: only when maps are configured and the restaurant has a valid location.
+  let locationMap = null;
+  if (restaurant && hasCoordinates(restaurant) && isGoogleMapsConfigured()) {
+    const mapsModule = loadMapsModule();
+    if (mapsModule) {
+      locationMap = {
+        mapsModule,
+        coordinate: { latitude: restaurant.latitude, longitude: restaurant.longitude },
+        title: restaurant.name,
+        approximate: restaurant.locationSource === 'demo-district',
+      };
+    }
+  }
+
   // Opens the menu of the loaded restaurant. Does nothing (returns false) until it has loaded.
   const viewMenu = useCallback(() => {
     if (!restaurant) return false;
@@ -70,6 +85,7 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
       readOnlyNotice: isReadOnly && restaurant ? READ_ONLY_NOTICE : null,
       infoRows,
       menuSummary,
+      locationMap, // { mapsModule, coordinate, title, approximate } or null
       viewMenuLabel: isReadOnly ? 'View menu (read-only)' : 'View menu',
     },
     actions: {

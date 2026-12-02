@@ -5,6 +5,7 @@ import LoadingState from '../components/LoadingState';
 import { providerImages } from '../constants/images';
 import ProviderThumb from '../components/ProviderThumb';
 import RestaurantLoadError from '../components/RestaurantLoadError';
+import RestaurantLocationMap from '../components/RestaurantLocationMap';
 import ScreenContainer from '../components/ScreenContainer';
 import ScreenHeader from '../components/ScreenHeader';
 import StatusBadge from '../components/StatusBadge';
@@ -74,6 +75,15 @@ export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu
             <InfoRow key={row.label} label={row.label} value={row.value} />
           ))}
         </View>
+
+        {state.locationMap ? (
+          <RestaurantLocationMap
+            maps={state.locationMap.mapsModule}
+            coordinate={state.locationMap.coordinate}
+            title={state.locationMap.title}
+            approximate={state.locationMap.approximate}
+          />
+        ) : null}
 
         <AppButton
           title={state.viewMenuLabel}

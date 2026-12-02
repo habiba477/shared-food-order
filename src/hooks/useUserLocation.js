@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentCoordinates } from '../services/locationService';
-import { diag } from '../utils/diag'; // TEMP-DIAG
 import { createError, ERROR_CODES } from '../utils/errors';
 
 // Holds the user's device location for a screen. Location is only read when
@@ -19,7 +18,6 @@ export default function useUserLocation() {
   }, []);
 
   const locate = useCallback(async () => {
-    diag('H1 locate() called', { inFlight: inFlight.current }); // TEMP-DIAG
     if (inFlight.current) return false; // ignore double taps while locating
     inFlight.current = true;
     setState((previous) => ({ ...previous, locating: true, error: null }));
@@ -27,7 +25,6 @@ export default function useUserLocation() {
     let result;
     try {
       result = await getCurrentCoordinates();
-      diag('H2 service returned', { hasError: Boolean(result?.error), code: result?.error?.code ?? null }); // TEMP-DIAG
     } catch {
       result = { data: null, error: createError(ERROR_CODES.LOCATION_UNAVAILABLE) };
     }

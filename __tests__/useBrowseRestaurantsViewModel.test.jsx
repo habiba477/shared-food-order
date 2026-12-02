@@ -8,7 +8,6 @@ import { openAppSettings } from '../src/services/deviceSettings';
 import { getCurrentCoordinates, hasLocationPermission } from '../src/services/locationService';
 import { isGoogleMapsConfigured, loadMapsModule } from '../src/services/mapsConfig';
 import { ERROR_CODES, fail, ok, sourceError } from '../src/utils/errors';
-import { diag } from '../src/utils/diag';
 import * as geo from '../src/utils/geo';
 import useBrowseRestaurantsViewModel from '../src/viewmodels/useBrowseRestaurantsViewModel';
 
@@ -21,7 +20,6 @@ jest.mock('../src/services/mapsConfig', () => ({
   loadMapsModule: jest.fn(),
 }));
 jest.mock('../src/services/deviceSettings', () => ({ openAppSettings: jest.fn() }));
-jest.mock('../src/utils/diag', () => ({ diag: jest.fn(), round2: (n) => n }));
 
 const FAKE_MAPS = { __esModule: true, default: 'FakeMapView', Marker: 'FakeMarker', PROVIDER_GOOGLE: 'google' };
 const NEAR_MADINATY = { latitude: 30.1, longitude: 31.64, accuracy: 10 };
@@ -557,39 +555,6 @@ describe('location errors, retry and device settings', () => {
     await act(async () => vm().actions.toggleNearest()); // turns it off, nothing is read
     expect(vm().state.nearest).toBe(false);
     expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('GPS diagnostics are preserved (temporary, until verified on the phone)', () => {
-  test('the same diagnostic stages are logged as before the migration', async () => {
-    getCurrentCoordinates.mockResolvedValue(ok(NEAR_MADINATY));
-    const { vm } = await setup();
-    diag.mockClear();
-
-    await act(async () => vm().actions.toggleNearest());
-    await flush();
-
-    const stages = diag.mock.calls.map((call) => call[0]);
-    expect(stages).toContain('1 chip onPress FIRED');
-    expect(stages).toContain('2 handleNearestPress entered');
-    expect(stages).toContain('3 locate() resolved in screen');
-    expect(stages).toContain('R state');
-    expect(stages.indexOf('1 chip onPress FIRED')).toBeLessThan(stages.indexOf('2 handleNearestPress entered'));
-    expect(stages.indexOf('2 handleNearestPress entered')).toBeLessThan(stages.indexOf('3 locate() resolved in screen'));
-    expect(diag.mock.calls.find((call) => call[0] === '2 handleNearestPress entered')[1]).toEqual({ locating: false, nearest: false });
-    expect(diag.mock.calls.find((call) => call[0] === '3 locate() resolved in screen')[1]).toEqual({ located: true });
-  });
-
-  test('Try again is logged from stage 2 on, without stage 1 (exactly as before)', async () => {
-    getCurrentCoordinates.mockResolvedValue(fail(ERROR_CODES.LOCATION_UNAVAILABLE));
-    const { vm } = await setup();
-    diag.mockClear();
-
-    await act(async () => vm().actions.retryLocation());
-    await flush();
-    const stages = diag.mock.calls.map((call) => call[0]);
-    expect(stages).not.toContain('1 chip onPress FIRED');
-    expect(stages).toContain('2 handleNearestPress entered');
   });
 });
 
