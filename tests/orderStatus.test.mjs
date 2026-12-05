@@ -18,3 +18,13 @@ test('cancelled orders do not advance and are not eligible for cancellation agai
   assert.equal(getDemoOrderStatus(cancelled, start + DEMO_ORDER_STEP_MS * 5), 'Cancelled');
   assert.equal(getOrderStatusStep('Cancelled'), -1);
 });
+
+
+test('out-for-delivery is distinct from delivered', () => {
+  assert.equal(getOrderStatusStep('Out for delivery'), 2);
+  assert.equal(getOrderStatusStep('out_for_delivery'), 2);
+  assert.equal(getOrderStatusStep('out-for-delivery'), 2);
+  assert.equal(getOrderStatusStep('Delivered'), 3);
+  assert.equal(getOrderStatusStep('Order delivered'), 3);
+  assert.equal(getOrderStatusStep('Completed'), 3);
+});

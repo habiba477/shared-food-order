@@ -1,8 +1,3 @@
-// NOTE on coordinates: the restaurants below are fictional. latitude/longitude are
-// DEMONSTRATION values: approximate district centres (rounded, about 1 km) taken from
-// each address, not real venue locations. Restaurants in the same district therefore
-// share the same point. Replace them with real coordinates (and drop locationSource)
-// when real restaurant data is available.
 export const providers = [
   {
     providerId: 'p1',
@@ -12,7 +7,7 @@ export const providers = [
     address: 'Street 90, Fifth Settlement, New Cairo',
     latitude: 30.01,
     longitude: 31.49,
-    locationSource: 'demo-district', // approx. centre of New Cairo; not the real venue
+    locationSource: 'demo-district',
     openingHours: '10:00 AM – 11:00 PM',
     deliveryTime: '25–35 min',
     isAvailable: true,
@@ -25,7 +20,7 @@ export const providers = [
     address: 'Services Area, B10, Madinaty',
     latitude: 30.1,
     longitude: 31.64,
-    locationSource: 'demo-district', // approx. centre of Madinaty; not the real venue
+    locationSource: 'demo-district',
     openingHours: '12:00 PM – 12:00 AM',
     deliveryTime: '35–45 min',
     isAvailable: true,
@@ -38,7 +33,7 @@ export const providers = [
     address: 'Al Mehwar Street, El Sherouk City',
     latitude: 30.12,
     longitude: 31.61,
-    locationSource: 'demo-district', // approx. centre of El Sherouk City; not the real venue
+    locationSource: 'demo-district',
     openingHours: '8:00 AM – 2:00 AM',
     deliveryTime: '15–25 min',
     isAvailable: true,
@@ -51,7 +46,7 @@ export const providers = [
     address: 'Waterway, Fifth Settlement, New Cairo',
     latitude: 30.01,
     longitude: 31.49,
-    locationSource: 'demo-district', // approx. centre of New Cairo; not the real venue
+    locationSource: 'demo-district',
     openingHours: '1:00 PM – 11:00 PM',
     deliveryTime: '40–50 min',
     isAvailable: false,
@@ -64,7 +59,7 @@ export const providers = [
     address: 'Open Air Mall, Madinaty',
     latitude: 30.1,
     longitude: 31.64,
-    locationSource: 'demo-district', // approx. centre of Madinaty; not the real venue
+    locationSource: 'demo-district',
     openingHours: '12:00 PM – 1:00 AM',
     deliveryTime: '25–35 min',
     isAvailable: true,
@@ -77,7 +72,7 @@ export const providers = [
     address: 'Gamal Abdel Nasser Street, El Sherouk City',
     latitude: 30.12,
     longitude: 31.61,
-    locationSource: 'demo-district', // approx. centre of El Sherouk City; not the real venue
+    locationSource: 'demo-district',
     openingHours: '9:00 AM – 9:00 PM',
     deliveryTime: '20–30 min',
     isAvailable: true,
@@ -90,7 +85,7 @@ export const providers = [
     address: 'Lotus Area, Tagamoa El Khames, New Cairo',
     latitude: 30.01,
     longitude: 31.43,
-    locationSource: 'demo-district', // approx. centre of Tagamoa El Khames / Lotus area; not the real venue
+    locationSource: 'demo-district',
     openingHours: '12:00 PM – 11:00 PM',
     deliveryTime: '30–40 min',
     isAvailable: false,

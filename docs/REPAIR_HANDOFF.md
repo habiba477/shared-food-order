@@ -16,30 +16,32 @@ This update keeps the existing application structure, Supabase authentication, c
 - Delivered orders show all four progress checkpoints as complete and do not show a current-step label.
 - Customer-facing database and connectivity errors no longer mention Supabase configuration or database permission codes.
 
-## Google Maps and Nearby Restaurants: device/cloud steps still required
+## OpenStreetMap and Nearby Restaurants: device/cloud steps still required
 
-Before testing the database-backed restaurant map, run `supabase/migrations/20261204_restaurant_map_and_fees.sql` in the Supabase SQL Editor. It adds latitude/longitude columns and fills the seven seeded demo rows with clearly labelled approximate district coordinates. Real venue pins should replace these approximate coordinates before production.
-
-The delivered `.env.local` contains a non-empty `GOOGLE_MAPS_ANDROID_API_KEY`. The source config passes it to the `react-native-maps` Android config plugin. However, a key is embedded in the native Android binary at build time, so the installed app must be rebuilt after this project update:
+The restaurant map display now uses Leaflet in `react-native-webview` with OpenStreetMap tiles. Google Maps Android key configuration is no longer needed for map rendering. Keep `.env.local` intact as supplied; Supabase and other project credentials were not edited. Rebuild the Android development app after installing the WebView dependency:
 
 ```powershell
+npx expo install react-native-webview
 npm install
 npx expo run:android
 ```
 
-For a gray/blank Google map after rebuilding, verify in Google Cloud that **Maps SDK for Android** is enabled, billing is active, and the Android-restricted key allows package `com.sharedfoodorder.app` plus the SHA-1 fingerprint of the certificate that signed the installed APK.
+The OpenStreetMap public tile service requires visible attribution and follows its usage policy. For production scale, use a suitable tile provider or self-hosted tiles. Delivery map visualization currently draws a straight-line connection, not turn-by-turn directions. Restaurant seed coordinates are approximate district points and must be replaced with verified venue coordinates before launch.
 
-Nearby restaurant discovery uses a separate server-side key. It is intentionally not placed in `.env.local` or the mobile bundle. In the Supabase project, set `GOOGLE_PLACES_API_KEY` as a function secret and deploy the function:
+Nearby restaurant discovery now queries OpenStreetMap data through the Overpass API from the Supabase Edge Function. No Google Places key is needed. Deploy the updated function:
 
-```sh
-supabase secrets set GOOGLE_PLACES_API_KEY=YOUR_PLACES_API_KEY
+```powershell
 supabase functions deploy nearby-restaurants
 ```
 
-The key must have Places API (New) enabled and should be restricted to that API. The app can call nearby search only after the function is deployed and the secret is set. The mobile `.env.local` does not contain a `GOOGLE_PLACES_API_KEY`; it may already be configured remotely, which cannot be confirmed from this ZIP alone.
+If the old `GOOGLE_PLACES_API_KEY` secret is not used by any other Edge Function, it can be removed after verifying the target project:
 
+```powershell
+supabase secrets unset GOOGLE_PLACES_API_KEY
+```
+
+The public Overpass service is shared infrastructure; nearby search is user-triggered and capped to a 10 km radius. Production use should add caching and/or use a managed endpoint.
 ## Verification notes
 
-- The focused Node validation and fee tests pass.
-- The full `npm run test:group` suite could not fully execute in this environment because `npm ci` timed out before dependencies were installed. Tests that do not need the missing packages ran, but tests importing `react-native-url-polyfill` or `jsqr` could not load.
-- Google Maps rendering, live GPS, Google Places billing/key permissions, and Supabase Edge Function deployment require testing against the user's Android device and Supabase/Google Cloud projects. They cannot be truthfully marked as device-verified from source edits alone.
+- Earlier project validation notes are retained in the engineering log; this OpenStreetMap source update itself has not been run in a native build because `node_modules` and `android/` are omitted from the supplied ZIP.
+- OpenStreetMap tile rendering, live GPS, Overpass API availability and usage policy, and Supabase Edge Function deployment require testing against the Android device and Supabase/Google Cloud projects. They cannot be truthfully marked as device-verified from source edits alone.

@@ -5,16 +5,13 @@ import { isRetryable } from '../utils/errors';
 import { validateProviderId } from '../utils/validation';
 
 export const DEFAULT_FEATURED_LIMIT = 4;
-
-// One section's state. A result is only trusted when it was produced for the CURRENT inputs
-// (`current`), so changed inputs never show the previous inputs' items or error.
 function toSection({ data, latestError, current }) {
   const error = current ? latestError : null;
   const items = current && data ? data : [];
   const status = error ? 'error' : current && data ? 'ready' : 'loading';
   return {
-    status, // 'loading' | 'ready' | 'error'
-    error, // { code, message } with a user-safe message, or null
+    status,
+    error,
     canRetry: Boolean(error) && isRetryable(error),
     items,
     isEmpty: status === 'ready' && items.length === 0,

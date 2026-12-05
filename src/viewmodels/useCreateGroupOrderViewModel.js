@@ -60,7 +60,6 @@ export default function useCreateGroupOrderViewModel({ providerId, user, onCreat
       await flushGroupPersistence();
 
       hasCreatedRef.current = true;
-      // Do not navigate if the user already left this screen.
       if (!isMountedRef.current) return;
       try {
         await onCreated(group.code);

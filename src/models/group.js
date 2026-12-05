@@ -190,8 +190,6 @@ export function getCloseBlocker(group, user) {
   }
   return null;
 }
-
-// A group without a stored deadline never expires.
 export function isGroupExpired(group, now = new Date()) {
   if (!group?.deadlineAt) return false;
   return new Date(group.deadlineAt).getTime() <= now.getTime();
@@ -264,7 +262,6 @@ export function getJoinBlocker(group, userId, now = new Date(), provider = group
           : 'You have already joined this group.',
     };
   }
-  // Counting unique ids means a repeated id never uses up a second slot.
   if (participantIds.size >= MAX_PARTICIPANTS) {
     return {
       reason: JOIN_BLOCKER.full,

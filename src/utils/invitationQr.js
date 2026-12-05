@@ -5,8 +5,6 @@ const LINK_PATTERN = /^akeela:\/\/join(?:\/|\/?\?code=)([^/?&#]+)\/?$/i;
 
 export const INVALID_QR_ERROR =
   "This QR code isn't an Akeela group invitation. Try another code.";
-
-// Never throws. Returns { code } on success or { error } with a user-facing message.
 export function parseInvitationQr(data) {
   if (typeof data !== 'string') return { error: INVALID_QR_ERROR };
 

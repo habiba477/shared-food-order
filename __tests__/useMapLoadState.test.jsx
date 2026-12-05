@@ -1,4 +1,3 @@
-// The map widget's load lifecycle: loading -> ready, or error after a timeout; retry starts over.
 import { act, renderHook } from '@testing-library/react-native';
 import useMapLoadState, { MAP_LOAD_TIMEOUT_MS } from '../src/hooks/useMapLoadState';
 
@@ -40,7 +39,7 @@ test('retry starts a new attempt: loading again, with a fresh timeout', async ()
   expect(result.current.status).toBe('loading');
 
   await advance(MAP_LOAD_TIMEOUT_MS - 1);
-  expect(result.current.status).toBe('loading'); // the old timer did not fire early
+  expect(result.current.status).toBe('loading');
   await advance(1);
   expect(result.current.status).toBe('error');
 });
@@ -59,7 +58,7 @@ test('after a retry the map can load successfully', async () => {
 test('nothing is timed while no map is rendered; enabling it starts the timer', async () => {
   const view = await renderHook(({ enabled }) => useMapLoadState({ enabled }), { initialProps: { enabled: false } });
   await advance(MAP_LOAD_TIMEOUT_MS * 2);
-  expect(view.result.current.status).toBe('loading'); // never errors for a map that is not shown
+  expect(view.result.current.status).toBe('loading');
 
   await view.rerender({ enabled: true });
   await advance(MAP_LOAD_TIMEOUT_MS + 1);
@@ -72,9 +71,6 @@ test('supports a custom timeout and cleans its timer up on unmount', async () =>
   expect(view.result.current.status).toBe('loading');
   await advance(1);
   expect(view.result.current.status).toBe('error');
-
-  // The test library schedules timers of its own, so identify OUR timer by its unusual delay
-  // and check that unmounting clears exactly that timer.
   const setSpy = jest.spyOn(global, 'setTimeout');
   const clearSpy = jest.spyOn(global, 'clearTimeout');
   const second = await renderHook(() => useMapLoadState({ timeoutMs: 1234 }));

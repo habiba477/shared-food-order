@@ -1,3 +1,4 @@
+
 export const logoImage = require('../../assets/images/logo-small.jpg');
 
 export const icons = {
@@ -30,4 +31,10 @@ export const providerImages = {
   p5: require('../../assets/images/restaurants/burger-yard.jpg'),
   p6: require('../../assets/images/restaurants/green-bowl.jpg'),
   p7: require('../../assets/images/restaurants/pasta-corner.jpg'),
+};
+
+export const paymentImages = {
+  cashOnDelivery: require('../../assets/images/payment/cash-on-delivery.png'),
+  cardOnDelivery: require('../../assets/images/payment/atm-card.png'),
+  instapayOnDelivery: require('../../assets/images/payment/instapay-logo.png'),
 };

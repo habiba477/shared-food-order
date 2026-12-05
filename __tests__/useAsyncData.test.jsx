@@ -1,4 +1,3 @@
-// The shared useAsyncData hook: request identity (isFor) and race safety.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import useAsyncData from '../src/hooks/useAsyncData';
 import { fail, ok } from '../src/utils/errors';
@@ -39,7 +38,6 @@ describe('isFor(...inputs)', () => {
     await waitFor(() => expect(view.result.current.data).toBe('data-b'));
 
     const afterChange = log.slice(before);
-    // Whatever was rendered with the new id while it still held the old data was flagged as not current.
     afterChange.forEach((entry) => {
       if (entry.data === 'data-a') expect(entry.forCurrent).toBe(false);
       if (entry.data === 'data-b') expect(entry.forCurrent).toBe(true);

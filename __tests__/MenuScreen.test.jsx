@@ -1,13 +1,9 @@
-// Step 3 verification of UC2 (MenuScreen and RestaurantDetailsScreen).
-// (Not one of the three official Phase 2 tests; those come in Step 6.)
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { menuItems, providers } from '../src/data/mockData';
 import { resetDataSource, setDataSource } from '../src/repositories/restaurantRepository';
 import MenuScreen from '../src/screens/MenuScreen';
 import RestaurantDetailsScreen from '../src/screens/RestaurantDetailsScreen';
 import { ERROR_CODES, sourceError } from '../src/utils/errors';
-
-// In-memory data source built from the same mock data the app uses.
 function mockSource(overrides = {}) {
   const source = {
     fetchProviders: jest.fn(async () => providers),
@@ -55,9 +51,8 @@ describe('MenuScreen – loading and content', () => {
     ['Mains', 'Desserts', 'Drinks'].forEach((title) => expect(screen.getByText(title)).toBeTruthy());
     expect(screen.getByText('Classic Koshary')).toBeTruthy();
     expect(screen.getByText(/Rice, macaroni and lentils/)).toBeTruthy();
-    // 4500 piasters -> EGP 45.00 (conversion unchanged)
     expect(screen.getByText('EGP 45.00')).toBeTruthy();
-    expect(screen.getByText('EGP 25.00')).toBeTruthy(); // Rice Pudding, 2500
+    expect(screen.getByText('EGP 25.00')).toBeTruthy();
   });
 
   test('shows only the selected restaurant’s menu, with correct prices', async () => {
@@ -66,7 +61,7 @@ describe('MenuScreen – loading and content', () => {
 
     expect(screen.getByText('Nile Grill menu')).toBeTruthy();
     expect(screen.getByText('Mixed Grill Plate')).toBeTruthy();
-    expect(screen.getByText('EGP 155.00')).toBeTruthy(); // 15500
+    expect(screen.getByText('EGP 155.00')).toBeTruthy();
     expect(screen.queryByText('Classic Koshary')).toBeNull();
   });
 });
@@ -130,7 +125,7 @@ describe('MenuScreen – empty menu and item validation', () => {
 
   test('unavailable items are marked and cannot be opened or ordered', async () => {
     mockSource();
-    const handlers = await renderMenu(); // p1 is available; Molokhia is not
+    const handlers = await renderMenu();
 
     expect(screen.getByText('Unavailable')).toBeTruthy();
     await fireEvent.press(screen.getByText('Molokhia with Chicken'));
@@ -150,7 +145,7 @@ describe('MenuScreen – empty menu and item validation', () => {
 
   test('an unavailable restaurant shows a read-only banner and cannot add to cart', async () => {
     mockSource();
-    const handlers = await renderMenu({ providerId: 'p4' }); // Sushi Garden
+    const handlers = await renderMenu({ providerId: 'p4' });
 
     expect(screen.getByText(/unavailable right now\. This menu is read-only/)).toBeTruthy();
     await fireEvent.press(screen.getByText('California Roll'));
@@ -206,7 +201,7 @@ describe('RestaurantDetailsScreen', () => {
     expect(screen.getByText('Nile Grill')).toBeTruthy();
     expect(screen.getByText('Services Area, B10, Madinaty')).toBeTruthy();
     expect(screen.getByText('35–45 min')).toBeTruthy();
-    expect(screen.getByText('6 of 7 items available')).toBeTruthy(); // Lamb Chops unavailable
+    expect(screen.getByText('6 of 7 items available')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('View menu'));
     expect(onViewMenu).toHaveBeenCalledWith('p2');

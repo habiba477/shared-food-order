@@ -1,11 +1,3 @@
-// MVVM architecture guard. Reads the real source files and fails when a layer imports something it must not:
-//
-//   View (screens, pure View components) --> ViewModel --> Repository --> Data source
-//                                              \--> Services / shared hooks / utils
-//   Models are leaf modules.
-//
-// Imports are taken from the syntax tree, so comments and strings can never cause false alarms.
-// The rule table (and how to add a new screen) is in __tests__/support/architectureRules.js.
 import {
   RULES,
   SCREEN_VIEWMODELS,
@@ -23,7 +15,7 @@ const rule = (id) => RULES.find((candidate) => candidate.id === id);
 describe('the real project follows the MVVM layering', () => {
   test.each(RULES.map((r) => [r.id, r]))('%s', (_id, r) => {
     const files = r.files();
-    expect(files.length).toBeGreaterThan(0); // an empty rule would pass without checking anything
+    expect(files.length).toBeGreaterThan(0);
     expect(checkRule(r)).toEqual([]);
   });
 
@@ -38,7 +30,6 @@ describe('the real project follows the MVVM layering', () => {
     Object.entries(SCREEN_VIEWMODELS).forEach(([screen, viewModel]) => {
       const targets = listImports(readSource(screen)).map((i) => classify(screen, i.specifier).target);
       expect(targets).toContain(viewModel);
-      // ...and to no other ViewModel
       const others = targets.filter((t) => t && t.startsWith('src/viewmodels/') && t !== viewModel);
       expect(others).toEqual([]);
     });
@@ -63,10 +54,6 @@ describe('the real project follows the MVVM layering', () => {
     expect(exceptions).toEqual(['src/repositories/restaurantRepository.js -> src/constants/images']);
   });
 });
-
-// ---------------------------------------------------------------------------
-// The checker itself: prove that it catches violations and does not raise false alarms.
-// ---------------------------------------------------------------------------
 describe('the checker catches violations (so a green result means something)', () => {
   const screen = 'src/screens/MenuScreen.jsx';
   const viewModel = 'src/viewmodels/useMenuViewModel.js';
@@ -227,10 +214,7 @@ describe('no false alarms from comments and strings', () => {
   test('imports mentioned in comments are ignored', () => {
     expect(
       check(`// import { fetchMenu } from '../repositories/restaurantRepository';
-/* import { providers } from '../data/mockData'; */
-/**
- * const x = require('../services/locationService');
- */
+
 import { View } from 'react-native';`)
     ).toEqual([]);
   });

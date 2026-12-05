@@ -65,7 +65,7 @@ export default function useGroupOrderDetailsViewModel({
     groupCode,
     { userId: user?.userId },
   );
-  const [pendingAction, setPendingAction] = useState(null); // 'finalize' | 'cancel'
+  const [pendingAction, setPendingAction] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const invitation = useShareInvitation();

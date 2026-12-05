@@ -1,4 +1,3 @@
-// Tests set `camera.permission` and `camera.request` to simulate the device.
 export const camera = {
   permission: null,
   requests: 0,

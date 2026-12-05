@@ -22,6 +22,6 @@ npm run test:group
 
 ## Required device and cloud verification
 
-Automated source checks do not verify Supabase policies, camera hardware, GPS permissions, Google Places billing/API access, or offline SQLite behaviour on a phone. Before the coursework demonstration, verify: sign-up/sign-in; group creation and joining with two accounts; solo and group cart isolation after closing and reopening the app; group member/cart visibility; saved address and Egyptian mobile validation; order creation and account-specific history; order status updates from the Supabase backend; complaint submission with and without a camera image; and nearby restaurant search with location permission granted and denied.
+Automated source checks do not verify Supabase policies, camera hardware, GPS permissions, OpenStreetMap/Overpass API availability and usage policy, or offline SQLite behaviour on a phone. Before the coursework demonstration, verify: sign-up/sign-in; group creation and joining with two accounts; solo and group cart isolation after closing and reopening the app; group member/cart visibility; saved address and Egyptian mobile validation; order creation and account-specific history; order status updates from the Supabase backend; complaint submission with and without a camera image; and nearby restaurant search with location permission granted and denied.
 
 The Phase 2 SQL migration and nearby-restaurants Edge Function must be configured in Supabase before the associated cloud features can work. See `DATABASE_SETUP.md` and `GOOGLE_PLACES_SETUP.md`.

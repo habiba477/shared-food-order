@@ -1,4 +1,3 @@
-// MVVM Stage 3: the Restaurant Details ViewModel tested WITHOUT rendering any screen.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { menuItems, providers } from '../src/data/mockData';
 import { createMockDataSource } from '../src/data/mockDataSource';
@@ -19,10 +18,6 @@ function source(overrides = {}) {
   setDataSource(s);
   return s;
 }
-
-// Renders the hook and records EVERY render, so tests can prove that no intermediate render ever
-// exposed another restaurant's data or error. NOTE: no default parameter, so setup(undefined) really
-// passes undefined.
 async function setup(...args) {
   const providerId = args.length ? args[0] : 'p1';
   const navigation = args[1] ?? {};
@@ -56,8 +51,8 @@ describe('loading and success', () => {
     expect(first.state.status).toBe('loading');
     expect(first.state.restaurant).toBeNull();
     expect(first.state.infoRows).toEqual([]);
-    expect(first.state.isReadOnly).toBe(true); // safe default while loading
-    expect(first.actions.viewMenu()).toBe(false); // cannot open a menu before the restaurant loaded
+    expect(first.state.isReadOnly).toBe(true);
+    expect(first.actions.viewMenu()).toBe(false);
     expect(onViewMenu).not.toHaveBeenCalled();
 
     await waitFor(() => expect(view.result.current.state.status).toBe('ready'));
@@ -112,7 +107,7 @@ describe('menu summary', () => {
 describe('unavailable restaurants are read-only', () => {
   test('shows the notice, read-only label and read-only menu row, but is still viewable', async () => {
     const onViewMenu = jest.fn();
-    const { result } = await setup('p4', { onViewMenu }); // Sushi Garden
+    const { result } = await setup('p4', { onViewMenu });
 
     expect(result.current.state.status).toBe('ready');
     expect(result.current.state.isReadOnly).toBe(true);
@@ -148,7 +143,7 @@ describe('invalid and unknown restaurants', () => {
   });
 
   test('a corrupt restaurant record is reported as bad data, not shown', async () => {
-    source({ fetchProviderById: jest.fn(async () => ({ providerId: 'p1' })) }); // no name
+    source({ fetchProviderById: jest.fn(async () => ({ providerId: 'p1' })) });
     const { result } = await setup('p1');
 
     expect(result.current.state.status).toBe('error');
@@ -254,15 +249,15 @@ describe('stale data protection when the restaurant id changes', () => {
     await view.rerender({ providerId: 'p2', navigation: {} });
     await waitFor(() => expect(gates.p2).toBeDefined());
 
-    await act(async () => gates.p2()); // newest answers first
+    await act(async () => gates.p2());
     await waitFor(() => expect(view.result.current.state.restaurant?.providerId).toBe('p2'));
-    await act(async () => gates.p1()); // the old, slow one answers last
+    await act(async () => gates.p1());
     expect(view.result.current.state.restaurant.providerId).toBe('p2');
     renders.forEach((r) => expect(r.restaurantId === null || r.restaurantId === r.providerId).toBe(true));
   });
 
   test('an error for the old id is not shown for the new id (not even for one render)', async () => {
-    const view = await setup('p999'); // not found
+    const view = await setup('p999');
     expect(view.result.current.state.error.code).toBe(ERROR_CODES.RESTAURANT_NOT_FOUND);
     const before = view.renders.length;
 

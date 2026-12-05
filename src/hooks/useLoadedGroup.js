@@ -13,7 +13,7 @@ export default function useLoadedGroup(
   const isMountedRef = useRef(true);
 
   const fetchGroup = async () => {
-    if (validateInvitationCode(groupCode)) return null; // missing or malformed code
+    if (validateInvitationCode(groupCode)) return null;
     await fetchGroupByCode(groupCode, { refresh: true });
     return getGroupDetails(groupCode);
   };

@@ -1,5 +1,3 @@
-// Run with: node --test "tests/*.test.mjs"
-// Rules enforced by the Group Model and the repository, even when called directly.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/setup.mjs';
@@ -39,17 +37,11 @@ const details = (overrides = {}) => ({
 const makeGroup = (overrides) => repository.createGroup(details(overrides));
 const stored = (group) => repository._storedGroupForTests(group.code);
 const user = (n) => ({ userId: `p${n}`, displayName: `Person ${n}` });
-
-// Fills a group up to `count` participants, including the organizer.
 function fillTo(group, count) {
   for (let n = 2; n <= count; n += 1) repository.joinGroup(group.code, user(n));
 }
 
 const isRule = (reason) => (error) => error instanceof GroupRuleError && error.reason === reason;
-
-// ---------------------------------------------------------------------------
-// Group name
-// ---------------------------------------------------------------------------
 
 test('group name: empty, whitespace-only and non-text names are rejected', () => {
   for (const name of ['', '   ', '\t\n', undefined, null, 12345, {}]) {
@@ -87,10 +79,6 @@ test('createGroup stores the trimmed name', () => {
   assert.equal(makeGroup({ groupName: 'x'.repeat(40) }).groupName.length, 40);
 });
 
-// ---------------------------------------------------------------------------
-// Delivery notes
-// ---------------------------------------------------------------------------
-
 test('delivery notes: optional, limited to 200 characters after trimming', () => {
   for (const notes of [undefined, null, '', '   ', 'x'.repeat(200), `  ${'x'.repeat(200)}  `]) {
     assert.equal(getDeliveryNotesError(notes), null, String(notes));
@@ -113,10 +101,6 @@ test('createGroup rejects invalid delivery notes and stores trimmed ones', () =>
   assert.equal(makeGroup({ deliveryNotes: undefined }).deliveryNotes, '');
   assert.equal(makeGroup({ deliveryNotes: 'x'.repeat(200) }).deliveryNotes.length, 200);
 });
-
-// ---------------------------------------------------------------------------
-// Participant limit
-// ---------------------------------------------------------------------------
 
 test('the limit is 20 participants including the organizer', () => {
   assert.equal(MAX_PARTICIPANTS, 20);
@@ -156,7 +140,6 @@ test('duplicates never use up an extra slot', () => {
 test('the full check counts unique people, even if stored data has repeated ids', () => {
   const group = makeGroup();
   fillTo(group, 19);
-  // 25 entries but only 19 different people.
   const entries = stored(group).participants;
   for (let n = 0; n < 6; n += 1) entries.push({ ...entries[1] });
   assert.equal(entries.length, 25);
@@ -170,10 +153,6 @@ test('the join blocker reports full for a group at the limit', () => {
   const blocker = getJoinBlocker(repository.findGroupByCode(group.code), 'someone-new');
   assert.equal(blocker.reason, JOIN_BLOCKER.full);
 });
-
-// ---------------------------------------------------------------------------
-// User validation
-// ---------------------------------------------------------------------------
 
 const INVALID_USERS = [
   undefined,
@@ -246,10 +225,6 @@ test('joined participants are stored with a trimmed name', () => {
   assert.deepEqual(joined.participants.at(-1), { id: 'u8', name: 'Sam' });
 });
 
-// ---------------------------------------------------------------------------
-// Error-handling contract
-// ---------------------------------------------------------------------------
-
 test('reads return null for a missing group, and never throw for odd codes', () => {
   for (const code of ['ZZZZZZ', '', '   ', undefined, null, 123, {}]) {
     assert.equal(repository.findGroupByCode(code), null, String(code));
@@ -285,8 +260,6 @@ test('writes return the updated group copy on success', () => {
 test('unexpected failures become GroupRepositoryError with the cause kept', () => {
   const group = makeGroup();
   const original = stored(group);
-
-  // Reading: a stored group that throws when copied.
   Object.defineProperty(original, 'groupName', {
     enumerable: true,
     configurable: true,
@@ -323,12 +296,6 @@ test('a frozen stored group fails safely instead of leaking a TypeError', () => 
     (error) => error instanceof GroupRepositoryError,
   );
 });
-
-// ---------------------------------------------------------------------------
-// Safe copies
-// ---------------------------------------------------------------------------
-
-// Tries every kind of change a caller could make to a group it was handed.
 function tamper(copy) {
   copy.groupName = 'Hacked';
   copy.status = 'Cancelled';
@@ -408,10 +375,6 @@ test('copies keep the same data as the stored group', () => {
   assert.deepEqual(copy, JSON.parse(snapshot(group.code)));
   assert.deepEqual(copy.participants.map((p) => p.id), ['u1', 'u2']);
 });
-
-// ---------------------------------------------------------------------------
-// Regression: behavior that must not change
-// ---------------------------------------------------------------------------
 
 test('regression: codes are 6 safe characters, unique, and found case-insensitively', () => {
   const codes = new Set();

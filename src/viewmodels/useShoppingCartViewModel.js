@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { formatPrice } from '../utils/format';
 
-
 export default function useShoppingCartViewModel({ cartItems = [], groupParticipants = [], userName = 'You', isGroupOrder = false } = {}) {
   const ownTotal = useMemo(() => cartItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0), [cartItems]);
   const othersTotal = useMemo(() => groupParticipants.reduce((sum, person) => sum + (person.items || []).reduce((amount, item) => amount + Number(item.price || 0) * Number(item.quantity || 0), 0), 0), [groupParticipants]);

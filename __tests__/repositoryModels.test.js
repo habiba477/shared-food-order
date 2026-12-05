@@ -1,5 +1,3 @@
-// MVVM Stage 1: repository integration. The async API returns Models; the sync API
-// (used by other students' code) is guarded to be completely unchanged.
 import { menuItems, providers } from '../src/data/mockData';
 import { createMockDataSource } from '../src/data/mockDataSource';
 import {
@@ -104,21 +102,21 @@ describe('async API returns models', () => {
   test('async cuisines carry only their name: no UI artwork in the data layer (the sync getCuisines still has images)', async () => {
     const { data } = await fetchCuisines();
     data.forEach((cuisine) => expect(Object.keys(cuisine)).toEqual(['name']));
-    expect(getCuisines().every((cuisine) => cuisine.image !== undefined)).toBe(true); // legacy sync API unchanged
+    expect(getCuisines().every((cuisine) => cuisine.image !== undefined)).toBe(true);
   });
 });
 
 describe('data integrity: the source must return the restaurant that was asked for', () => {
   test('a source answering with a different restaurant is reported as bad data, never shown', async () => {
     setDataSource({
-      fetchProviderById: async () => providers[1], // always Nile Grill (p2)
+      fetchProviderById: async () => providers[1],
       fetchMenuItems: async () => [],
     });
 
     expect((await fetchRestaurantById('p1')).error.code).toBe(ERROR_CODES.INVALID_DATA);
     expect((await fetchMenu('p1')).error.code).toBe(ERROR_CODES.INVALID_DATA);
-    expect((await fetchRestaurantById('p2')).data.name).toBe('Nile Grill'); // the matching request still works
-    expect((await fetchMenu('  p2  ')).data.provider.providerId).toBe('p2'); // ids are trimmed before comparing
+    expect((await fetchRestaurantById('p2')).data.name).toBe('Nile Grill');
+    expect((await fetchMenu('  p2  ')).data.provider.providerId).toBe('p2');
   });
 });
 
@@ -126,7 +124,7 @@ describe('fetchFeaturedRestaurants (new, for the Home ViewModel)', () => {
   test('matches the sync getFeaturedProviders: available restaurants only, limited', async () => {
     const ids = (await fetchFeaturedRestaurants()).data.map((r) => r.providerId);
     expect(ids).toEqual(getFeaturedProviders().map((p) => p.providerId));
-    expect(ids).not.toContain('p4'); // Sushi Garden is unavailable
+    expect(ids).not.toContain('p4');
 
     expect((await fetchFeaturedRestaurants({ limit: 2 })).data.map((r) => r.providerId)).toEqual(['p1', 'p2']);
   });

@@ -11,7 +11,7 @@ Akeela uses the same storage split practised in Mobile Development Lab 06:
 
 ## 1. Install dependencies
 
-Run `npm install` in the project folder. This installs the added `expo-image-picker` package and its Expo SDK 57 dependencies. Then restart Expo after setting environment variables.
+Run `npm install` in the project folder. This installs the app dependencies, including `expo-image-picker` and the Expo SDK 57-compatible WebView package. Then restart Expo after setting environment variables.
 
 ## 2. Configure the app
 
@@ -20,10 +20,9 @@ Copy `.env.example` to `.env.local` and set:
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
-GOOGLE_MAPS_ANDROID_API_KEY=your-google-maps-android-key
 ```
 
-The Google Maps Android key is read by the native config plugin during an Android build. Expo Go cannot use Akeela’s app-specific key; install the Akeela development build to test Maps. The Supabase publishable key is read by the mobile client.
+Map display uses OpenStreetMap tiles through Leaflet in WebView and does not require a Google Maps Android key. Rebuild the development app after installing WebView. The Supabase publishable key is read by the mobile client.
 
 ## 3. Create the cloud tables and policies
 

@@ -1,5 +1,3 @@
-// Step 1 verification of the async repository, validation and error utilities.
-// (Not one of the three official Phase 2 unit tests; those come in Step 6.)
 import { createMockDataSource } from '../src/data/mockDataSource';
 import {
   fetchCuisines,

@@ -1,4 +1,4 @@
-import NetInfo from '@react-native-community/netinfo';
+import { getNetworkState } from '../services/networkService';
 import { getLocalComplaints, hasPendingSync, saveComplaintLocally } from '../services/database';
 import { isSupabaseConfigured } from '../services/supabase';
 import { getPendingSyncError, syncPending } from '../services/syncService';
@@ -10,7 +10,7 @@ function createComplaintId() {
 
 export async function submitComplaint({ userId, subject, message, imageAttachments = [], imageAttachment = null, imageUri = null }) {
   if (!userId) throw new Error('Sign in before sending a complaint.');
-  const network = await NetInfo.fetch();
+  const network = await getNetworkState();
   if (!network.isConnected || network.isInternetReachable === false) {
     throw new Error('Please connect to the internet before sending your complaint.');
   }

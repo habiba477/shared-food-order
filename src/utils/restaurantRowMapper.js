@@ -1,7 +1,4 @@
 import { providers } from '../data/mockData';
-
-// Maps database rows without dropping the location and display metadata used by
-// the restaurant list and map. Seeded p1-p7 demo locations remain approximate.
 export function mapSupabaseRestaurantRow(row) {
   if (!row) return null;
   const demo = providers.find((provider) => provider.providerId === row.id) || {};

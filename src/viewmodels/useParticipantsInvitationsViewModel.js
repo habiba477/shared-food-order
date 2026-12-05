@@ -33,10 +33,6 @@ function presentGroup(group, userId) {
     isOrganizer: Boolean(userId) && userId === group.organizerId,
   };
 }
-
-// ViewModel for ParticipantsInvitationsScreen: owns loading the group and the
-// permission check. Only people in the group can see its participants.
-// status: 'loading' | 'ready' | 'notFound' | 'error' | 'forbidden'
 export default function useParticipantsInvitationsViewModel({ groupCode, user }) {
   const { status, group, blockedMessage, load } = useLoadedGroup(groupCode, {
     userId: user?.userId,

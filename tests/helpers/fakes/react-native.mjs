@@ -1,4 +1,3 @@
-// Tests change these to simulate the device. `shares` records what was shared.
 export const native = {
   appStateListener: null,
   openSettings: async () => {},

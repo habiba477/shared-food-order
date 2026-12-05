@@ -1,4 +1,3 @@
-// Step 4 verification: distance calculation, sorting and formatting (pure functions).
 import { formatDistance, haversineKm, isValidCoordinate, withDistances } from '../src/utils/geo';
 
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -9,9 +8,9 @@ const paris = { latitude: 48.8566, longitude: 2.3522 };
 describe('haversineKm', () => {
   test('matches known real-world distances', () => {
     expect(haversineKm(london, paris)).toBeGreaterThan(342);
-    expect(haversineKm(london, paris)).toBeLessThan(346); // about 343.6 km
+    expect(haversineKm(london, paris)).toBeLessThan(346);
     expect(haversineKm(cairo, alexandria)).toBeGreaterThan(176);
-    expect(haversineKm(cairo, alexandria)).toBeLessThan(184); // about 180 km
+    expect(haversineKm(cairo, alexandria)).toBeLessThan(184);
   });
 
   test('is zero for the same point and symmetric', () => {
@@ -41,7 +40,7 @@ describe('isValidCoordinate', () => {
 describe('withDistances', () => {
   const near = { providerId: 'near', ...paris };
   const far = { providerId: 'far', ...alexandria };
-  const middle = { providerId: 'mid', latitude: 50.1, longitude: 8.68 }; // Frankfurt
+  const middle = { providerId: 'mid', latitude: 50.1, longitude: 8.68 };
 
   test('sorts nearest first from the origin and adds distanceKm', () => {
     const result = withDistances([far, middle, near], london);

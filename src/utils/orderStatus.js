@@ -14,10 +14,19 @@ export function getDemoOrderStatus(order, now = Date.now()) {
 }
 
 export function getOrderStatusStep(status) {
-  const value = String(status || '').toLowerCase();
+  const value = String(status || '')
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   if (value.includes('cancel')) return -1;
-  if (value.includes('deliver') || value === 'completed' || value === 'complete') return 3;
+
+  // Check this before "delivered": "out for delivery" contains "delivery",
+  // but it is still step 2, not the completed/delivered step.
   if (value.includes('out for')) return 2;
+
+  if (value.includes('deliver') || value === 'completed' || value === 'complete') return 3;
   if (value.includes('prepar')) return 1;
   return 0;
 }

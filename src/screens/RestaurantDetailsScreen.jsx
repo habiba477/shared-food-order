@@ -77,7 +77,7 @@ export default function RestaurantDetailsScreen({ providerId, onBack, onViewMenu
         {state.mapNotice ? <FormMessage message={state.mapNotice} /> : null}
         {state.locationMap ? (
           <RestaurantLocationMap
-            maps={state.locationMap.mapsModule}
+            mapAvailable={state.locationMap.mapAvailable}
             coordinate={state.locationMap.coordinate}
             title={state.locationMap.title}
             approximate={state.locationMap.approximate}

@@ -14,16 +14,16 @@ This file describes the implementation changes in this working copy. The submitt
 - Added account-specific order history, reorder support, order status display and a realtime subscription for order status updates.
 - Replaced sample activity rows with an in-app feed derived from the user's stored orders and groups.
 - Added a complaint form with validation and image-library attachments, restricted to JPG, PNG and WEBP files. Complaints with up to five gallery images are uploaded to Supabase Storage and recorded in Supabase only when the online submission succeeds; offline submissions receive an explicit reconnect message.
-- Added real nearby restaurant discovery using foreground device location and Google Places API (New) through a Supabase Edge Function.
+- Added real nearby restaurant discovery using foreground device location and OpenStreetMap/Overpass through a Supabase Edge Function.
 - Added a multi-address account address book, checkout address selection, and a timed delivery-progress demo for newly placed orders. Google listings are discovery-only because they do not have Akeela menu data.
-- Kept the existing QR-camera group invitation flow and Google Maps map display.
+- Kept the existing QR-camera group invitation flow and OpenStreetMap map display.
 - Added tests for Egyptian phone validation, saved-address validation, and the 24-hour deadline rule.
 
 ## Requires configuration before live use
 
-1. The delivered `.env.local` is already populated for this local setup. Keep it when extracting the ZIP. For another machine, copy `.env.example` to `.env.local` and enter that machine's Supabase URL, publishable key and Google Maps Android key.
+1. The delivered `.env.local` is already populated for this local setup. Keep it when extracting the ZIP. For another machine, copy `.env.example` to `.env.local` and enter that machine's Supabase URL, publishable key and OpenStreetMap map tiles.
 2. If the original database schema and seed were already applied, run `supabase/PHASE2_DATABASE_UPDATE.sql` once in the Supabase SQL Editor. This consolidated, repeatable script includes the Phase 2 changes, address/complaint storage, required grants and RLS policies, and order tracking persistence.
-3. Configure `GOOGLE_PLACES_API_KEY` as a Supabase Function secret and deploy `supabase/functions/nearby-restaurants` before using nearby search. The function keeps the Google Places key server-side.
+3. Deploy `supabase/functions/nearby-restaurants` before using nearby search. It queries OSM/Overpass and no longer requires a Google Places key.
 4. Run `npm install`, then `npm test` and `npm run test:group`. Build and test on a real Android device because camera, GPS, native Maps, SQLite and network permissions cannot be verified by static source inspection.
 
 ## Intentionally not included
@@ -40,8 +40,8 @@ This file describes the implementation changes in this working copy. The submitt
 - `package.json`, `package-lock.json`, `app.json` and `tsconfig.json` passed JSON parsing.
 - The complete Jest and group test suites still need to be run after `npm install` on the development machine.
 - Run the consolidated `supabase/PHASE2_DATABASE_UPDATE.sql` after the base schema before testing remote saved addresses and complaints with image attachments.
-- Google Maps can be previewed in Expo Go using Expo Go's embedded key. Build Akeela (`npm run android:dev`) to test the app-specific Google Maps key from `.env.local` in Akeela's own native binary.
-- Confirm the Maps SDK for Android is enabled for the Google Cloud project and that the key's Android package/SHA-1 restrictions match the installed build.
+- OpenStreetMap/Leaflet map rendering is used in Expo through WebView. Build Akeela (`npm run android:dev`) after installing `react-native-webview` to test the native WebView on-device.
+- Confirm the OpenStreetMap tiles and GPS marker render on the Android development build. Nearby discovery queries OSM/Overpass separately through the Supabase Edge Function.
 
 
 ## Follow-up fixes

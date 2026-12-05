@@ -1,4 +1,3 @@
-// MVVM Stage 1: the Model layer (pure data + validation, no React, no device access).
 import { createCoordinates, isValidCoordinates } from '../src/models/Coordinates';
 import { createCuisine, cuisinesFromRestaurants } from '../src/models/Cuisine';
 import {

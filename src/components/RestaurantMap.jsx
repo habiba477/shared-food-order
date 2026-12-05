@@ -1,17 +1,30 @@
-import { useRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useMemo } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
 import useMapLoadState from '../hooks/useMapLoadState';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import EmptyState from './EmptyState';
 import ErrorState from './ErrorState';
 import RestaurantCard from './RestaurantCard';
+import OpenStreetMapView from './OpenStreetMapView';
 
-const DEFAULT_REGION = { latitude: 30.05, longitude: 31.4, latitudeDelta: 0.5, longitudeDelta: 0.5 };
-const EDGE_PADDING = { top: 60, right: 60, bottom: 60, left: 60 };
+const DEFAULT_REGION = {
+  latitude: 30.05,
+  longitude: 31.4,
+  latitudeDelta: 0.5,
+  longitudeDelta: 0.5,
+};
 
 export default function RestaurantMap({
-  maps,
-  groups,
+  mapAvailable,
+  groups = [],
   unmappedRestaurants = [],
   selectedGroup = null,
   hasApproximateLocations = false,
@@ -22,16 +35,39 @@ export default function RestaurantMap({
   onClearSelection,
   onProviderPress,
 }) {
-  const mapRef = useRef(null);
-  const canRenderMap = Boolean(maps);
-  const { status, attempt, markLoaded, retry } = useMapLoadState({ enabled: canRenderMap });
+  const canRenderMap = Boolean(mapAvailable);
 
-  const fitToRestaurants = () => {
+  const {
+    status,
+    attempt,
+    markLoaded,
+    markError,
+    retry,
+  } = useMapLoadState({ enabled: canRenderMap });
+
+  const mapCenter = useMemo(() => {
     const points = groups.map((group) => group.coordinate);
-    if (userLocation) points.push({ latitude: userLocation.latitude, longitude: userLocation.longitude });
-    if (points.length === 0 || !mapRef.current) return;
-    mapRef.current.fitToCoordinates(points, { edgePadding: EDGE_PADDING, animated: false });
-  };
+
+    if (userLocation) {
+      points.push({
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+      });
+    }
+
+    if (points.length === 0) {
+      return DEFAULT_REGION;
+    }
+
+    return {
+      latitude:
+        points.reduce((sum, point) => sum + point.latitude, 0) /
+        points.length,
+      longitude:
+        points.reduce((sum, point) => sum + point.longitude, 0) /
+        points.length,
+    };
+  }, [groups, userLocation]);
 
   const handleRetry = () => {
     onClearSelection?.();
@@ -48,9 +84,10 @@ export default function RestaurantMap({
           ({unmappedRestaurants.join(', ')}). They are still available in List view.
         </Text>
       ) : null}
+
       {canRenderMap && !showUserLocation ? (
         <Text style={styles.notice}>
-          Tap "Nearest to you" to share your location and see yourself on the map.
+          Your current location will appear here when location access is available.
         </Text>
       ) : null}
     </>
@@ -61,7 +98,10 @@ export default function RestaurantMap({
       <View style={styles.container}>
         <EmptyState
           title="Map not available"
-          message={unavailableMessage || "Google Maps is unavailable in this build. You can still browse restaurants in List view."}
+          message={
+            unavailableMessage ||
+            'OpenStreetMap is unavailable in this build. You can still browse restaurants in List view.'
+          }
         />
         {renderNotice()}
       </View>
@@ -80,11 +120,16 @@ export default function RestaurantMap({
     );
   }
 
-  const { default: MapView, Marker, PROVIDER_GOOGLE } = maps;
-
   return (
     <View style={styles.container}>
       {renderNotice()}
+
+      {selectedGroup && hasApproximateLocations ? (
+        <Text style={styles.approx}>
+          Approximate area location. Restaurant coordinates represent
+          approximate area centres rather than verified venue entrances.
+        </Text>
+      ) : null}
 
       {status === 'error' ? (
         <ErrorState
@@ -94,33 +139,32 @@ export default function RestaurantMap({
         />
       ) : (
         <View style={styles.mapWrap}>
-          <MapView
+          <OpenStreetMapView
             key={attempt}
-            ref={mapRef}
-            style={styles.map}
-            provider={PROVIDER_GOOGLE}
-            initialRegion={DEFAULT_REGION}
-            showsUserLocation={showUserLocation}
-            showsMyLocationButton={showUserLocation}
-            toolbarEnabled={false}
-            onMapReady={fitToRestaurants}
-            onMapLoaded={markLoaded}
-            onPress={() => onClearSelection?.()}
-          >
-            {groups.map((group) => (
-              <Marker
-                key={group.key}
-                coordinate={group.coordinate}
-                title={group.title}
-                pinColor={colors.primary}
-                onPress={() => onSelectGroup?.(group.key)}
-              />
-            ))}
-          </MapView>
+            center={mapCenter}
+            zoom={groups.length > 1 ? 12 : 14}
+            markers={groups.map((group) => ({
+              id: group.key,
+              coordinate: group.coordinate,
+              title: group.title,
+            }))}
+            userLocation={showUserLocation ? userLocation : null}
+            onLoad={markLoaded}
+            onError={markError}
+            onMarkerPress={onSelectGroup}
+            onMapPress={() => onClearSelection?.()}
+          />
 
           {status === 'loading' ? (
-            <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel="Loading map">
-              <ActivityIndicator size="large" color={colors.primary} />
+            <View
+              style={styles.loading}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Loading map"
+            >
+              <ActivityIndicator
+                size="large"
+                color={colors.primary}
+              />
               <Text style={styles.loadingText}>Loading map…</Text>
             </View>
           ) : null}
@@ -129,21 +173,26 @@ export default function RestaurantMap({
 
       {status !== 'error' && selectedGroup ? (
         <View style={styles.panel}>
-          {hasApproximateLocations ? (
-            <Text style={styles.approx}>
-              Approximate area location (demo data), not the exact restaurant address.
-            </Text>
-          ) : null}
-          <ScrollView style={styles.panelList} keyboardShouldPersistTaps="handled">
-            {selectedGroup.restaurants.map(({ restaurant, distanceLabel }) => (
-              <View key={restaurant.providerId} style={styles.panelItem}>
-                <RestaurantCard
-                  provider={restaurant}
-                  distanceLabel={distanceLabel}
-                  onPress={() => onProviderPress(restaurant.providerId)}
-                />
-              </View>
-            ))}
+          <ScrollView
+            style={styles.panelList}
+            keyboardShouldPersistTaps="handled"
+          >
+            {selectedGroup.restaurants.map(
+              ({ restaurant, distanceLabel }) => (
+                <View
+                  key={restaurant.providerId}
+                  style={styles.panelItem}
+                >
+                  <RestaurantCard
+                    provider={restaurant}
+                    distanceLabel={distanceLabel}
+                    onPress={() =>
+                      onProviderPress?.(restaurant.providerId)
+                    }
+                  />
+                </View>
+              )
+            )}
           </ScrollView>
         </View>
       ) : null}
@@ -162,6 +211,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
   },
+  approx: {
+    ...typography.label,
+    fontWeight: '500',
+    color: colors.textMuted,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+  },
   mapWrap: {
     flex: 1,
     marginHorizontal: spacing.md,
@@ -170,9 +226,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  map: {
-    flex: 1,
   },
   loading: {
     ...StyleSheet.absoluteFillObject,
@@ -188,12 +241,6 @@ const styles = StyleSheet.create({
   panel: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
-  },
-  approx: {
-    ...typography.label,
-    fontWeight: '500',
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
   },
   panelList: {
     maxHeight: 220,

@@ -595,7 +595,7 @@ export default function App() {
             savedAddresses={normalizeSavedAddresses(user)}
             defaultAddressId={user?.defaultAddressId || getDefaultAddress(user)?.id}
             onBack={goBack}
-            onConfirm={async (address, shouldSaveAddress = true) => {
+            onConfirm={async (address, shouldSaveAddress = true,  paymentMethod = 'cash_on_delivery') => {
               try {
                 let activeUser = user;
                 let orderAddress = address;
@@ -616,7 +616,7 @@ export default function App() {
                       ...cartItems.map((item) => ({ ...item, userId: user?.userId, userName: user?.displayName || 'You' })),
                     ]
                   : cartItems;
-                const order = await createOrder({ user: activeUser, restaurant: cartRestaurant, items: itemsForOrder, deliveryAddress: orderAddress, groupId: activeCartGroupId });
+                const order = await createOrder({ user: activeUser, restaurant: cartRestaurant, items: itemsForOrder, deliveryAddress: orderAddress, groupId: activeCartGroupId, paymentMethod });
                 if (isGroupOrder && activeCartGroupId) {
                   try {
                     finalizeGroup(activeCartGroupId, user);
@@ -627,8 +627,6 @@ export default function App() {
                     Alert.alert('Order placed', 'Your order was saved, but the group status could not be updated. Open My Groups and refresh to check it.');
                   }
                 }
-                // Clear the active cart as soon as the order is safely saved locally.
-                // The existing cart persistence effect queues the empty cart for cloud sync.
                 setCartItems([]);
                 setCartRestaurantId(null);
                 setGroupCartItems([]);

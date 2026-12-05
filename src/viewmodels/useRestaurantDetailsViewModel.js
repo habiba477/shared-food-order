@@ -3,7 +3,6 @@ import useAsyncData from '../hooks/useAsyncData';
 import { summarizeMenu } from '../models/MenuItem';
 import { hasCoordinates, isRestaurantOrderable } from '../models/Restaurant';
 import { fetchMenu } from '../repositories/restaurantRepository';
-import { getMapsUnavailableMessage, isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 
 export const READ_ONLY_NOTICE =
   "This restaurant is unavailable right now. You can read its menu, but you can't start a group order or order from it until it is available again.";
@@ -12,10 +11,6 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
   const { onBack, onViewMenu } = navigation;
 
   const { data, error: latestError, reload, isFor } = useAsyncData(() => fetchMenu(providerId), [providerId]);
-
-  // Only trust a result (data OR error) that was produced for the restaurant this screen was
-  // opened for, so changing the id can never show the previous restaurant's details or error.
-  // (A data source answering with a different restaurant is rejected by the repository.)
   const current = isFor(providerId);
   const error = current ? latestError : null;
   const loaded = current ? data : null;
@@ -43,19 +38,14 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
   }
 
   let locationMap = null;
-  const mapNotice = restaurant && hasCoordinates(restaurant) && !isGoogleMapsConfigured()
-    ? getMapsUnavailableMessage()
-    : null;
-  if (restaurant && hasCoordinates(restaurant) && isGoogleMapsConfigured()) {
-    const mapsModule = loadMapsModule();
-    if (mapsModule) {
+  const mapNotice = null;
+  if (restaurant && hasCoordinates(restaurant)) {
       locationMap = {
-        mapsModule,
+        mapAvailable: true,
         coordinate: { latitude: restaurant.latitude, longitude: restaurant.longitude },
         title: restaurant.name,
         approximate: restaurant.locationSource === 'demo-district',
       };
-    }
   }
 
   const viewMenu = useCallback(() => {
@@ -66,8 +56,8 @@ export default function useRestaurantDetailsViewModel({ providerId, navigation =
 
   return {
     state: {
-      status, // 'loading' | 'ready' | 'error'
-      error, // { code, message } with a user-safe message, or null
+      status,
+      error,
       restaurant,
       isReadOnly,
       readOnlyNotice: isReadOnly && restaurant ? READ_ONLY_NOTICE : null,

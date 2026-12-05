@@ -1,4 +1,3 @@
-// Run with: node --test "tests/*.test.mjs"
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -12,8 +11,6 @@ const { default: useViewModel } = await import(
 const organizer = { userId: 'u1', displayName: 'Organizer' };
 const guest = { userId: 'u2', displayName: 'Guest' };
 const HOUR = 60 * 60 * 1000;
-
-// Returns the stored group itself (not a copy), so tests can simulate bad data.
 const makeGroup = () => {
   const created = repository.createGroup({
     groupName: 'Friday Lunch',
@@ -26,8 +23,6 @@ const makeGroup = () => {
 };
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-
-// Mounts the ViewModel and waits for the first load to finish.
 async function setup({ code, user = organizer, onViewMenu, onViewParticipants } = {}) {
   const calls = { menu: [], participants: 0 };
   const props = { code };
@@ -100,17 +95,16 @@ test('changing the group code loads the new group', async () => {
   assert.equal(hook.view.group.code, first.code);
 
   props.code = second.code;
-  hook.view; // re-render runs the effect for the new code
+  hook.view;
   await settle();
   assert.equal(hook.view.group.code, second.code);
 });
 
 test('organizer sees manage actions only while the group is open', async () => {
   const group = makeGroup();
-  repository.joinGroup(group.code, guest); // only members can open the screen
+  repository.joinGroup(group.code, guest);
   assert.equal((await setup({ code: group.code })).hook.view.group.canManage, true);
   assert.equal((await setup({ code: group.code, user: guest })).hook.view.group.canManage, false);
-  // Signed-out users cannot open the group at all.
   const signedOut = (await setup({ code: group.code, user: null })).hook.view;
   assert.equal(signedOut.status, 'forbidden');
   assert.equal(signedOut.group, null);
@@ -167,7 +161,6 @@ test('signed-out user gets a sign-in message and nothing changes', async () => {
 
 test('an unexpected action failure shows a friendly message and allows a retry', async () => {
   const group = makeGroup();
-  // Freezing the stored group makes the repository throw when it closes it.
   const { hook } = await setup({ code: group.code });
   Object.freeze(group);
   await hook.view.cancel();
@@ -212,7 +205,6 @@ test('empty and incomplete participant lists are handled', async () => {
   const group = makeGroup();
   group.participants = [];
   const { hook } = await setup({ code: group.code });
-  // Nobody is in the group, so even the organizer is treated as outside it.
   assert.equal(hook.view.status, 'forbidden');
   assert.equal(hook.view.group, null);
 

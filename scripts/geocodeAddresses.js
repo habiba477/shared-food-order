@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// OPTIONAL investigation tool: asks the Google Geocoding API where each mock restaurant's
-// ADDRESS is, and writes a REVIEW REPORT to docs/geocoding-report.json.
-//
-// It NEVER changes src/data/mockData.js. A human decides what to adopt.
-// Run on your PC only (the key must not be shipped in the app):
-//
-//   node scripts/geocodeAddresses.js --dry-run     # prints what it would request, no key needed
-//   GOOGLE_GEOCODING_API_KEY=... node scripts/geocodeAddresses.js
-//
-// (or put GOOGLE_GEOCODING_API_KEY in .env.local and run: node --env-file=.env.local scripts/geocodeAddresses.js)
 
 const fs = require('fs');
 const path = require('path');
@@ -39,7 +29,7 @@ async function main() {
 
     let response = null;
     try {
-      response = await (await fetch(url)).json(); // the URL (which contains the key) is never logged
+      response = await (await fetch(url)).json();
     } catch (error) {
       console.error(`Request failed for ${provider.providerId}: ${error.message}`);
     }

@@ -122,8 +122,6 @@ export async function updateUserProfile(user) {
   };
 
   const { saveProfileLocally } = await import('./database');
-  // The local database queues profile changes. A temporary outage must not block
-  // the customer from continuing; the normal network sync retries this change.
   await saveProfileLocally(saved);
   if (!isSupabaseConfigured) return saved;
 
@@ -141,8 +139,6 @@ export async function updateUserProfile(user) {
   } catch (error) {
     console.warn('Profile sync was deferred; the local copy is safe:', error?.code || 'network unavailable');
   }
-
-  // Keep auth metadata in step when available. The profile row is synced by the queue.
   await supabase.auth.updateUser({ data: { full_name: saved.displayName, phone: saved.phone } }).catch(() => null);
   return saved;
 }

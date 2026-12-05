@@ -20,7 +20,6 @@ test('restaurant-specific delivery and fixed service fees override defaults', ()
   assert.equal(fees.total, 14250);
 });
 
-
 test('missing restaurant fee overrides fall back to the standard fees', () => {
   const fees = calculateOrderFees(10000, { deliveryFee: null, serviceFee: null });
   assert.equal(fees.deliveryFee, DEFAULT_DELIVERY_FEE_PIASTERS);

@@ -1,4 +1,3 @@
-// Run with: node --test "tests/*.test.mjs"
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -13,9 +12,6 @@ const { default: useViewModel } = await import('../src/viewmodels/useJoinGroupOr
 const organizer = { userId: 'u1', displayName: 'Organizer' };
 const guest = { userId: 'u2', displayName: 'Guest' };
 const HOUR = 60 * 60 * 1000;
-
-// A negative offset gives an already-expired group, so it is created as of an
-// earlier time, before that deadline passed.
 const makeGroup = (offset = HOUR) => {
   const created = repository.createGroup(
     {
@@ -27,7 +23,6 @@ const makeGroup = (offset = HOUR) => {
     },
     new Date(Date.now() - 2 * HOUR),
   );
-  // The stored group itself, so tests can check what was really saved.
   return repository._storedGroupForTests(created.code);
 };
 

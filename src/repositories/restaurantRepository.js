@@ -60,14 +60,6 @@ export function getMenuSections(providerId) {
   return buildSections(getMenuItems(providerId));
 }
 
-// ---------------------------------------------------------------------------
-// Async API (UC1 / UC2). Every function returns a Result, { data, error },
-// and never throws. Screens depend only on these functions, so swapping the
-// mock source for a real backend means calling setDataSource() with an object
-// that has fetchProviders / fetchProviderById / fetchMenuItems.
-// The sync functions above are kept unchanged for the other modules.
-// ---------------------------------------------------------------------------
-
 function createSupabaseDataSource() {
   const mapMenuItem = (row) => ({
     menuItemId: row.id,

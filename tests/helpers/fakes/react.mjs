@@ -1,4 +1,3 @@
-// A minimal stand-in for the three React hooks the ViewModels use.
 let current = null;
 
 export function useState(initial) {
@@ -27,8 +26,6 @@ export function useEffect(effect, deps) {
     host.slots[index] = { deps, cleanup: effect() };
   });
 }
-
-// `view` re-renders on every read, so it always reflects the latest state.
 export function renderHook(hook) {
   const host = { slots: [], cursor: 0, effects: [] };
   const render = () => {

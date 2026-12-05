@@ -1,6 +1,3 @@
-// Run with: node --test "tests/*.test.mjs"
-// Expiry, membership and restaurant-availability rules, and that every screen's
-// ViewModel applies them the same way.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import './helpers/setup.mjs';
@@ -29,8 +26,6 @@ const guest = { userId: 'u2', displayName: 'Guest' };
 const outsider = { userId: 'u3', displayName: 'Outsider' };
 const HOUR = 60 * 60 * 1000;
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-
-// offset < 0 makes a group whose deadline has already passed (created earlier).
 const makeGroup = (offset = HOUR) =>
   repository.createGroup(
     {
@@ -42,8 +37,6 @@ const makeGroup = (offset = HOUR) =>
     },
     new Date(Date.now() - 2 * HOUR),
   );
-
-// Makes the group's restaurant unavailable while `action` runs.
 async function withRestaurantUnavailable(action) {
   const provider = getProviders().find((candidate) => candidate.providerId === 'p1');
   provider.isAvailable = false;
@@ -59,8 +52,6 @@ const isRule = (reason) => (error) => error instanceof GroupRuleError && error.r
 beforeEach((t) => {
   t.mock.method(console, 'error', () => {});
 });
-
-// --- Expiry -------------------------------------------------------------------
 
 test('status label: an open group past its deadline is Expired, others keep their status', () => {
   const NOW = new Date(2026, 11, 1, 12, 0, 0);
@@ -82,8 +73,6 @@ test('status label: an open group past its deadline is Expired, others keep thei
 
 test('all four screens treat an expired group the same way', async () => {
   const group = makeGroup(-HOUR);
-
-  // Joining: blocked in the preview and rejected by the repository.
   const join = renderHook(() => useJoin({ user: guest, onJoined() {} }));
   join.view.setGroupCode(group.code);
   await join.view.findGroup();
@@ -91,8 +80,6 @@ test('all four screens treat an expired group the same way', async () => {
   assert.match(join.view.foundGroup.blockedMessage, /deadline has passed/);
   await join.view.confirmJoin();
   assert.throws(() => repository.joinGroup(group.code, guest), isRule(JOIN_BLOCKER.expired));
-
-  // Details and Participants, for a member.
   const details = renderHook(() =>
     useDetails({ groupCode: group.code, user: organizer, onViewMenu() {}, onViewParticipants() {} }),
   );
@@ -103,8 +90,6 @@ test('all four screens treat an expired group the same way', async () => {
   assert.equal(participants.view.group.statusLabel, 'Expired');
   assert.equal(participants.view.group.isOpen, false);
   assert.match(participants.view.group.invitationNote, /deadline has passed/);
-
-  // Nobody joined.
   assert.equal(repository.findGroupByCode(group.code).participants.length, 1);
 });
 
@@ -131,8 +116,6 @@ test('a group that is still open shows Open on every screen', async () => {
   assert.equal(participants.view.group.statusLabel, 'Open');
   assert.equal(participants.view.group.isOpen, true);
 });
-
-// --- Membership ---------------------------------------------------------------
 
 test('the access rule: only members, and signed-in users, may open a group', () => {
   const group = makeGroup();
@@ -199,8 +182,6 @@ test('the organizer is a member, so creating a group opens its Details screen', 
   assert.equal(details.view.group.canManage, true);
 });
 
-// --- Restaurant availability ----------------------------------------------------
-
 test('the join blocker: unavailable restaurant, with the rule order kept', () => {
   const group = { ...makeGroup(), participants: [{ id: 'u1', name: 'O' }] };
   const reason = (provider, userId = 'u2', now = new Date()) =>
@@ -210,8 +191,6 @@ test('the join blocker: unavailable restaurant, with the rule order kept', () =>
   assert.equal(reason({ isAvailable: false }), JOIN_BLOCKER.unavailableProvider);
   assert.equal(reason(null), JOIN_BLOCKER.unavailableProvider, 'restaurant no longer exists');
   assert.equal(reason(undefined), undefined, 'not checked when no restaurant data is given');
-
-  // Group-level problems come first, then the restaurant, then the person.
   const afterDeadline = new Date(Date.now() + 2 * HOUR);
   assert.equal(reason({ isAvailable: false }, 'u2', afterDeadline), JOIN_BLOCKER.expired);
   assert.equal(
@@ -231,8 +210,6 @@ test('the repository refuses to join a group whose restaurant is unavailable', a
     );
   });
   assert.equal(repository.findGroupByCode(group.code).participants.length, 1);
-
-  // Once the restaurant is back, the same person can join.
   assert.equal(repository.joinGroup(group.code, guest).participants.length, 2);
 });
 

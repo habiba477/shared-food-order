@@ -40,7 +40,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [foundGroup, setFoundGroup] = useState(null);
-  const [pendingAction, setPendingAction] = useState(null); // 'search' | 'join'
+  const [pendingAction, setPendingAction] = useState(null);
 
   const [permission, requestPermission, getPermission] = useCameraPermission();
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -49,8 +49,6 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
   const [permissionError, setPermissionError] = useState(null);
   const [cameraKey, setCameraKey] = useState(0);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
-  // Android stops showing the system dialog after the user declines twice, so
-  // two declines are treated as blocked even if the device still says it can ask.
   const [declinedCount, setDeclinedCount] = useState(0);
 
   const busyRef = useRef(false);
@@ -66,8 +64,6 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
       isMountedRef.current = false;
     };
   }, []);
-
-  // Re-check permission when the user returns from the Settings app.
   useOnAppActive(isScannerOpen, () => {
     Promise.resolve(getPermission()).catch((error) => {
       console.error('Camera permission check failed', error);
@@ -154,7 +150,6 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
       }
 
       hasJoinedRef.current = true;
-      // Do not navigate if the user already left this screen.
       if (!isMountedRef.current) return;
       try {
         await onJoined(joined.code);
@@ -164,9 +159,6 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
       }
     });
   };
-
-  // Asks the device for camera access, one request at a time, and tells the user
-  // what happened so the button never looks like it did nothing.
   const askForPermission = async () => {
     if (requestingRef.current) return;
     requestingRef.current = true;
@@ -181,7 +173,6 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
         setDeclinedCount(0);
         return;
       }
-      // A permanent denial counts as two declines, so it is blocked straight away.
       declinedRef.current = response.canAskAgain === false ? 2 : declinedRef.current + 1;
       setDeclinedCount(declinedRef.current);
       setPermissionError(declinedRef.current >= 2 ? BLOCKED_ERROR : DENIED_ERROR);
@@ -240,7 +231,7 @@ export default function useJoinGroupOrderViewModel({ user, onJoined }) {
     setScanError(null);
     if (cameraError) {
       setCameraError(null);
-      setCameraKey((key) => key + 1); // remounts the camera
+      setCameraKey((key) => key + 1);
     }
   };
 

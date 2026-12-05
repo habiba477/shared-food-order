@@ -26,7 +26,7 @@ export default function RestaurantCard({ provider, onPress, distanceLabel }) {
           {distanceLabel ? ` · ${distanceLabel}` : ''}
         </Text>
         <View style={styles.badgeRow}>
-          {provider.isExternalPlace ? <Text style={styles.externalLabel}>Google Maps listing · Open in Maps</Text> : <StatusBadge isAvailable={isAvailable} />}
+          {provider.isExternalPlace ? <Text style={styles.externalLabel}>OpenStreetMap listing · Open map</Text> : <StatusBadge isAvailable={isAvailable} />}
         </View>
       </View>
       <Icon name="chevron-right" size={18} color={colors.textMuted} />

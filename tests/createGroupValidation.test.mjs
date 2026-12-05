@@ -1,17 +1,10 @@
-// Run with: node --test tests/
-// Uses Node's built-in runner so no packages need installing yet.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './helpers/setup.mjs';
-
-// validation.js also re-exports Student 1's extensionless model imports, so it must load
-// through the setup's resolver (dynamic import runs after the resolver is registered).
 const { formatDeadline, parseDeadline } = await import('../src/utils/deadline.js');
 const { validateCreateGroupForm, validateDeadline, validateGroupName } = await import(
   '../src/utils/validation.js'
 );
-
-// Fixed clock: Tue 1 Dec 2026, 12:00 local time.
 const NOW = new Date(2026, 11, 1, 12, 0, 0);
 
 test('group name: required, min and max length', () => {

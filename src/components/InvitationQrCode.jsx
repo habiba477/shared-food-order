@@ -1,8 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '../theme/theme';
-
-// A QR code must be dark on light with a clear border (the "quiet zone"), so
-// these colors are fixed and do not follow the app theme.
 const DARK = '#000000';
 const LIGHT = '#FFFFFF';
 const QUIET_ZONE_MODULES = 4;

@@ -1,12 +1,3 @@
-// Parses the free-text deadline typed on the Create Group Order screen.
-//
-// Accepted formats (case-insensitive):
-//   Today at 2:00 PM        Tomorrow 9:30 am        2:00 PM (means today)
-//   2026-12-05 18:30        2026-12-05T18:30
-//   05/12/2026 6:30 PM      (day/month/year)
-//
-// parseDeadline never throws. It returns { date } on success or { error } with a
-// user-facing message.
 
 export const DEADLINE_FORMAT_HINT =
   'Enter a valid date and time, e.g. "Today at 2:00 PM" or "2026-12-05 18:30".';

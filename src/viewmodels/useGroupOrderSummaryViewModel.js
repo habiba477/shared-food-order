@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { formatPrice } from '../utils/format';
-import { calculateOrderFees } from '../config/orderFees';
+import { calculateOrderFees } from '../utils/orderFees';
 
 export default function useGroupOrderSummaryViewModel({ cartItems = [], groupCartItems = [], isGroupOrder = false, userId, userName = 'You', restaurant = null } = {}) {
   const people = useMemo(() => {

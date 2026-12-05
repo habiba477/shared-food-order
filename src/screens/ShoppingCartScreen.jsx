@@ -6,7 +6,6 @@ import { icons } from '../constants/images';
 import useShoppingCartViewModel from '../viewmodels/useShoppingCartViewModel';
 import { colors, radius, spacing, typography } from '../theme/theme';
 
-
 function ItemRow({ item, onDecrease, onIncrease, onRemove, editable = true }) {
   return (
     <View style={styles.itemRow}>

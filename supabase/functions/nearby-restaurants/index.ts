@@ -11,12 +11,21 @@ function json(data: unknown, status = 200) {
   });
 }
 
+function buildAddress(tags: Record<string, string> = {}) {
+  const full = tags['addr:full'];
+  if (full) return full;
+
+  return [
+    tags['addr:housenumber'],
+    tags['addr:street'],
+    tags['addr:suburb'] || tags['addr:neighbourhood'],
+    tags['addr:city'],
+  ].filter(Boolean).join(', ');
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
-
-  const apiKey = Deno.env.get('GOOGLE_PLACES_API_KEY');
-  if (!apiKey) return json({ error: 'Nearby search is not configured.' }, 503);
 
   try {
     const body = await request.json();
@@ -28,40 +37,45 @@ Deno.serve(async (request) => {
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
       return json({ error: 'A valid location is required.' }, 400);
     }
-
-    const response = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+    const query = `[out:json][timeout:25];(node["amenity"="restaurant"](around:${radius},${latitude},${longitude});way["amenity"="restaurant"](around:${radius},${latitude},${longitude});relation["amenity"="restaurant"](around:${radius},${latitude},${longitude}););out center tags;`;
+    const response = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName,places.googleMapsUri',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'Accept': 'application/json',
+        'User-Agent': 'AkeelaMobile/1.0 (OSM nearby restaurant discovery)',
       },
-      body: JSON.stringify({
-        includedTypes: ['restaurant'],
-        maxResultCount: 20,
-        rankPreference: 'DISTANCE',
-        languageCode: typeof body.languageCode === 'string' ? body.languageCode : 'en',
-        regionCode: 'EG',
-        locationRestriction: {
-          circle: { center: { latitude, longitude }, radius },
-        },
-      }),
+      body: new URLSearchParams({ data: query }),
     });
 
-    if (!response.ok) return json({ error: 'Google Places could not complete the nearby search.' }, 502);
+    if (!response.ok) {
+      return json({ error: 'OpenStreetMap nearby search is temporarily unavailable.' }, 502);
+    }
 
     const payload = await response.json();
-    const places = (payload.places || []).map((place: Record<string, any>) => ({
-      id: place.id,
-      name: place.displayName?.text || 'Restaurant',
-      address: place.formattedAddress || '',
-      type: place.primaryTypeDisplayName?.text || 'Restaurant',
-      latitude: place.location?.latitude,
-      longitude: place.location?.longitude,
-      mapsUri: place.googleMapsUri || null,
-    })).filter((place: Record<string, any>) => place.id && Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+    const elements = Array.isArray(payload.elements) ? payload.elements : [];
+    const places = elements.map((element: Record<string, any>) => {
+      const tags = element.tags || {};
+      const point = element.type === 'node' ? element : element.center;
+      const name = tags.name || tags['name:en'] || tags['name:ar'] || 'Restaurant';
+      const cuisine = typeof tags.cuisine === 'string'
+        ? tags.cuisine.split(';').map((item: string) => item.trim()).filter(Boolean).join(', ')
+        : 'Restaurant';
 
-    return json({ places });
+      return {
+        id: `${element.type}-${element.id}`,
+        name,
+        address: buildAddress(tags),
+        type: cuisine || 'Restaurant',
+        latitude: point?.lat,
+        longitude: point?.lon,
+        mapsUri: Number.isFinite(point?.lat) && Number.isFinite(point?.lon)
+          ? `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lon}#map=17/${point.lat}/${point.lon}`
+          : null,
+      };
+    }).filter((place: Record<string, any>) => place.id && Number.isFinite(place.latitude) && Number.isFinite(place.longitude));
+    const uniquePlaces = Array.from(new Map(places.map((place: Record<string, any>) => [place.id, place])).values()).slice(0, 20);
+    return json({ places: uniquePlaces });
   } catch {
     return json({ error: 'Nearby search failed. Please try again.' }, 500);
   }

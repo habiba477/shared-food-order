@@ -1,34 +1,31 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useAsyncData from '../hooks/useAsyncData';
 import useDebouncedValue from '../hooks/useDebouncedValue';
 import useUserLocation from '../hooks/useUserLocation';
 import { fetchCuisines, fetchRestaurants } from '../repositories/restaurantRepository';
 import { openAppSettings } from '../services/deviceSettings';
-import { hasLocationPermission } from '../services/locationService';
-import { getMapsUnavailableMessage, isGoogleMapsConfigured, loadMapsModule } from '../services/mapsConfig';
 import { ERROR_CODES, isRetryable } from '../utils/errors';
-import { getDistanceLabel, groupByLocation, withDistances } from '../utils/geo';
+import {
+  filterWithinDistance,
+  getDistanceLabel,
+  groupByLocation,
+  MAX_NEAREST_DISTANCE_KM,
+  withDistances,
+} from '../utils/geo';
 import {
   MAX_SEARCH_LENGTH,
   normalizeSearchQuery,
   validateSearchQuery,
 } from '../utils/validation';
 
-// ViewModel for Browse Restaurants (UC1): search, cuisine filters, "Nearest to you" (GPS),
-// and the List / Map views.
-//
-//   View --(actions)--> ViewModel --> Repository --> Data source
-//   View <--(state)---  ViewModel --> Services (GPS permission/location, maps availability, settings)
-//
-// Knows nothing about React Native components or styling.
-//
-// `navigation` holds the callbacks the app already passes to the screen:
-//   { onBack, onProviderPress(providerId) }
-
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_MAP = { groups: [], withoutCoordinates: [] };
 
-export default function useBrowseRestaurantsViewModel({ initialCuisine = null, navigation = {} } = {}) {
+export default function useBrowseRestaurantsViewModel({
+  initialCuisine = null,
+  navigation = {},
+} = {}) {
   const { onBack, onProviderPress } = navigation;
 
   const [query, setQuery] = useState('');
@@ -37,95 +34,155 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   const queryError = validateSearchQuery(query);
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const lastValidQuery = useRef('');
+
   if (!validateSearchQuery(debouncedQuery)) {
     lastValidQuery.current = normalizeSearchQuery(debouncedQuery);
   }
+
   const activeQuery = lastValidQuery.current;
 
   const { data: cuisineData } = useAsyncData(() => fetchCuisines(), []);
   const cuisines = cuisineData ?? [];
 
-  // useAsyncData ignores stale responses, so an older search can never
-  // overwrite the results of a newer one.
-  const { data: results, error: latestError, loading, reload, isFor } = useAsyncData(
+  const {
+    data: results,
+    error: latestError,
+    loading,
+    reload,
+    isFor,
+  } = useAsyncData(
     () => fetchRestaurants({ query: activeQuery, cuisine }),
-    [activeQuery, cuisine]
+    [activeQuery, cuisine],
   );
 
-  // The previous results are kept (dimmed) while a new search is loading, but an error that
-  // belongs to the previous search/filter is never shown for the new one.
   const resultIsCurrent = isFor(activeQuery, cuisine);
   const error = resultIsCurrent ? latestError : null;
 
-  const { location, locating, error: locationError, locate, clearError } = useUserLocation();
-  const [nearest, setNearest] = useState(false);
+  const {
+    location,
+    locating,
+    error: locationError,
+    locate,
+    clearError,
+  } = useUserLocation();
 
-  const displayed = useMemo(
-    () => (results && nearest && location ? withDistances(results, location) : results),
-    [results, nearest, location]
-  );
+  const [nearest, setNearest] = useState(false);
+  const nearestRequestPending = useRef(false);
+
+  // Sorting and the 15 km geographic filter are applied only when
+  // Nearest to you is active and actual device coordinates exist.
+  const displayed = useMemo(() => {
+    if (!results || !nearest || !location) {
+      return results;
+    }
+
+    const sorted = withDistances(results, location);
+
+    return filterWithinDistance(
+      sorted,
+      MAX_NEAREST_DISTANCE_KM,
+    );
+  }, [results, nearest, location]);
 
   const handleNearestPress = async () => {
     if (locating) return;
+
     if (nearest) {
+      nearestRequestPending.current = false;
       setNearest(false);
       clearError();
       return;
     }
+
+    // Reuse coordinates already obtained when the map opened.
+    if (location) {
+      nearestRequestPending.current = false;
+      setNearest(true);
+      clearError();
+      return;
+    }
+
+    nearestRequestPending.current = true;
+
     const located = await locate();
+
     if (located) {
       setNearest(true);
+      nearestRequestPending.current = false;
+    }
+  };
+
+  const handleLocationRetry = async () => {
+    const located = await locate();
+
+    // Only enable distance filtering if the original request was
+    // made by the Nearest to you action.
+    if (located && nearestRequestPending.current) {
+      setNearest(true);
+      nearestRequestPending.current = false;
     }
   };
 
   const [view, setView] = useState('list');
   const [selectedGroupKey, setSelectedGroupKey] = useState(null);
-  const [permissionGranted, setPermissionGranted] = useState(false);
+  const mapLocationAttempted = useRef(false);
 
-  // Checking permission status never prompts and never reads the position.
+  // Retrieve the device's real coordinates when the Map view opens.
   useEffect(() => {
-    if (view !== 'map') return undefined;
-    let active = true;
-    Promise.resolve()
-      .then(() => hasLocationPermission())
-      .then((granted) => active && setPermissionGranted(Boolean(granted)))
-      .catch(() => active && setPermissionGranted(false));
-    return () => {
-      active = false;
-    };
-  }, [view, location]);
+    if (view !== 'map') {
+      mapLocationAttempted.current = false;
+      return;
+    }
 
-  // Map: one marker per distinct location. Restaurants sharing a point share a marker, and
-  // restaurants without a valid point are reported separately (never drawn as if located).
-  const mapsModule = loadMapsModule();
-  const mapAvailable = isGoogleMapsConfigured() && Boolean(mapsModule);
+    if (!location && !mapLocationAttempted.current) {
+      mapLocationAttempted.current = true;
+      locate();
+    }
+  }, [view, location, locate]);
+
+  const mapAvailable = true;
 
   const { groups: rawGroups, withoutCoordinates } = useMemo(
-    () => (view === 'map' && displayed ? groupByLocation(displayed) : EMPTY_MAP),
-    [view, displayed]
+    () =>
+      view === 'map' && displayed
+        ? groupByLocation(displayed)
+        : EMPTY_MAP,
+    [view, displayed],
   );
+
   const mapGroups = useMemo(
     () =>
       rawGroups.map((group) => ({
         key: group.key,
         coordinate: group.coordinate,
-        title: group.providers.map((restaurant) => restaurant.name).join(', '),
-        // Demo coordinates are approximate area centres, never exact venues.
-        isApproximate: group.providers.some((restaurant) => restaurant.locationSource === 'demo-district'),
+        title: group.providers
+          .map((restaurant) => restaurant.name)
+          .join(', '),
+        isApproximate: group.providers.some(
+          (restaurant) =>
+            restaurant.locationSource === 'demo-district',
+        ),
         restaurants: group.providers.map((restaurant) => ({
           restaurant,
           distanceLabel: getDistanceLabel(restaurant),
         })),
       })),
-    [rawGroups]
+    [rawGroups],
   );
-  const selectedGroup = mapGroups.find((group) => group.key === selectedGroupKey) ?? null;
+
+  const selectedGroup =
+    mapGroups.find((group) => group.key === selectedGroupKey) ?? null;
 
   useEffect(() => {
-    if (selectedGroupKey !== null && !selectedGroup) setSelectedGroupKey(null);
+    if (selectedGroupKey !== null && !selectedGroup) {
+      setSelectedGroupKey(null);
+    }
   }, [selectedGroupKey, selectedGroup]);
 
-  const setViewMode = useCallback((mode) => setView(mode === 'map' ? 'map' : 'list'), []);
+  const setViewMode = useCallback(
+    (mode) => setView(mode === 'map' ? 'map' : 'list'),
+    [],
+  );
 
   const clearFilters = () => {
     setQuery('');
@@ -133,7 +190,10 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
   };
 
   const status = error ? 'error' : results ? 'ready' : 'loading';
-  const count = results?.length ?? 0;
+
+  // Count reflects the restaurants actually displayed, not the
+  // unfiltered repository result.
+  const count = displayed?.length ?? 0;
 
   const locationAction = !locationError
     ? null
@@ -145,7 +205,6 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
 
   return {
     state: {
-
       query,
       queryError,
       maxQueryLength: MAX_SEARCH_LENGTH,
@@ -153,53 +212,64 @@ export default function useBrowseRestaurantsViewModel({ initialCuisine = null, n
       cuisines,
       hasFilters: query.trim().length > 0 || cuisine !== null,
 
-      status, // 'loading' | 'ready' | 'error'
+      status,
       error,
       canRetry: Boolean(error) && isRetryable(error),
       count,
       isRefreshing: Boolean(results) && (loading || !resultIsCurrent),
+
       rows: (displayed ?? []).map((restaurant) => ({
         restaurant,
         distanceLabel: getDistanceLabel(restaurant),
       })),
 
       nearest,
+      maxNearestDistanceKm: MAX_NEAREST_DISTANCE_KM,
       locating,
       locationError,
-      locationAction, // 'openSettings' | 'retry' | null
+      locationAction,
 
       viewMode: view,
       showMap: view === 'map' && count > 0,
+
       map: {
         available: mapAvailable,
-        unavailableMessage: mapAvailable ? null : getMapsUnavailableMessage(),
-        mapsModule: mapAvailable ? mapsModule : null,
+        unavailableMessage: null,
         groups: mapGroups,
-        unmappedRestaurants: withoutCoordinates.map((restaurant) => restaurant.name),
+        unmappedRestaurants: withoutCoordinates.map(
+          (restaurant) => restaurant.name,
+        ),
         selectedGroup,
-        hasApproximateLocations: mapGroups.some((group) => group.isApproximate),
+        hasApproximateLocations: mapGroups.some(
+          (group) => group.isApproximate,
+        ),
         userLocation: location,
-        showUserLocation: permissionGranted || Boolean(location),
+
+        // Only display the blue marker when real coordinates exist.
+        showUserLocation: Boolean(location),
       },
     },
+
     actions: {
       setQuery,
       selectCuisine: (name) => setCuisine(name ?? null),
       clearFilters,
       retry: reload,
+
       toggleNearest: () => {
         handleNearestPress();
       },
-      retryLocation: () => {
-        handleNearestPress();
-      },
+
+      retryLocation: handleLocationRetry,
+
       openLocationSettings: () => {
         try {
           Promise.resolve(openAppSettings()).catch(() => {});
         } catch {
-
+          // Ignore errors if the device cannot open application settings.
         }
       },
+
       setViewMode,
       selectMapGroup: (key) => setSelectedGroupKey(key),
       clearMapSelection: () => setSelectedGroupKey(null),

@@ -15,18 +15,6 @@ import { getProviderById } from './restaurantRepository';
 
 export { GROUP_STATUS, normalizeCode };
 
-// Error contract
-//   - Reads (`findGroupByCode`, `getGroupDetails`) return null when the group
-//     does not exist.
-//   - Writes (`createGroup`, `joinGroup`, `finalizeGroup`, `cancelGroup`) return
-//     a copy of the updated group on success and throw `GroupRuleError` when a
-//     business rule forbids the action. Its `message` is safe to show users and
-//     its `reason` says which rule failed.
-//   - Anything unexpected is thrown as `GroupRepositoryError`. Raw errors such
-//     as a TypeError never leave this module.
-//
-// Every group handed out is a copy, so callers cannot change stored data.
-
 const groups = [];
 let persistenceQueue = Promise.resolve();
 
@@ -253,9 +241,6 @@ export function finalizeGroup(code, user) {
 export function cancelGroup(code, user) {
   return closeGroup(code, user, GROUP_STATUS.cancelled);
 }
-
-// Test support only: the real stored object, so tests can simulate corrupted or
-// failing storage. Application code must never use this.
 export function _storedGroupForTests(code) {
   return findStoredGroup(code);
 }

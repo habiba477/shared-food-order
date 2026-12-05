@@ -22,8 +22,6 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
   const status = error ? 'error' : menu ? 'ready' : 'loading';
 
   const restaurantAvailable = isRestaurantOrderable(restaurant);
-
-  // The selected item is looked up in the loaded menu, so it can never be stale or foreign.
   const selectedItem = items.find((item) => item.menuItemId === selectedItemId) ?? null;
 
   const findMenuItem = (item) => items.find((candidate) => candidate.menuItemId === item?.menuItemId);
@@ -35,7 +33,6 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
       setSelectedItemId(found.menuItemId);
       return true;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [menu]
   );
 
@@ -51,7 +48,6 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
       setSelectedItemId(null);
       return { ok: true };
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [menu, selectedItem, onAddToCart]
   );
 
@@ -62,8 +58,8 @@ export default function useMenuViewModel({ providerId, navigation = {} } = {}) {
 
   return {
     state: {
-      status, // 'loading' | 'ready' | 'error'
-      error, // { code, message } with a user-safe message, or null
+      status,
+      error,
       restaurant,
       title: restaurant ? `${restaurant.name} menu` : 'Menu',
       sections,

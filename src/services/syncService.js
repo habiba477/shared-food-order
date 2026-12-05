@@ -1,3 +1,4 @@
+
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import NetInfo from '@react-native-community/netinfo';
@@ -182,8 +183,6 @@ async function performSyncPending() {
             isDirectory: fileInfo.isDirectory,
           });
 
-          // Read the local image directly using Expo FileSystem.
-          // Avoid fetch(image.uri), which was returning HTTP 404.
           let imageBase64;
 
           try {
@@ -200,7 +199,6 @@ async function performSyncPending() {
             throw new Error(`Image file is empty. URI: ${image.uri}`);
           }
 
-          // Convert Base64 into binary data for Supabase Storage.
           const imageData = decode(imageBase64);
           const contentType = image.mimeType || 'image/jpeg';
 
@@ -264,6 +262,10 @@ async function performSyncPending() {
             user_id: payload.userId,
             restaurant_id: payload.restaurantId,
             total_amount: payload.total,
+
+            // Save the selected payment method in Supabase.
+            payment_method: payload.paymentMethod || 'cash_on_delivery',
+
             status: payload.status,
             demo_tracking: Boolean(payload.demoTracking),
             delivery_address: JSON.stringify(payload.deliveryAddress),
@@ -367,7 +369,6 @@ async function performSyncPending() {
       try {
         payload = JSON.parse(item.payload);
       } catch {
-        // Keep an empty payload if the pending-sync row contains invalid JSON.
       }
 
       console.warn(`Cloud sync failed for ${item.table_name}.`, {
@@ -616,6 +617,10 @@ export async function pullOrdersForUser(userId) {
       restaurantName: row.restaurants?.name || row.restaurant_id,
       groupId: row.group_id,
       total: Number(row.total_amount),
+
+      // Restore the payment method from Supabase.
+      paymentMethod: row.payment_method || 'cash_on_delivery',
+
       status: row.status,
       demoTracking: Boolean(row.demo_tracking),
       deliveryAddress: (() => {

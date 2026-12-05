@@ -26,8 +26,8 @@ SQLite stores the signed-in user's profile, saved address, solo cart, a separate
 
 ## Google and device features
 
-- Google Maps remains the map display for Akeela's known menu providers.
-- Nearby discovery requests foreground device location and calls the `nearby-restaurants` Supabase Edge Function. The function calls Google Places API (New) with a server-side key. Those Google listings are discovery-only and cannot be checked out through Akeela because they do not have Akeela menu data.
+- OpenStreetMap/Leaflet renders Akeela's known menu provider maps in a WebView.
+- Nearby discovery requests foreground device location and calls the `nearby-restaurants` Supabase Edge Function. The function queries OpenStreetMap restaurant features through Overpass API. Those OSM listings are discovery-only and cannot be checked out through Akeela because they do not have Akeela menu data.
 - The camera is used for group invitation QR scanning. Complaint attachments come from the phone's image library and accept JPG, PNG and WEBP files.
 
 ## Testing and verification
@@ -37,7 +37,7 @@ Run `npm test` for the Jest and React Native Testing Library suite, and `npm run
 ## External setup still required
 
 1. Run `supabase/migrations/20261203_phase2_enhancements.sql`, `supabase/migrations/20261203_saved_addresses.sql`, and `supabase/migrations/20261203_complaint_image_attachments.sql` after the original schema and seed.
-2. Set `GOOGLE_PLACES_API_KEY` as a Supabase Edge Function secret and deploy `supabase/functions/nearby-restaurants` as described in `docs/GOOGLE_PLACES_SETUP.md`.
+2. Deploy `supabase/functions/nearby-restaurants` as described in `docs/GOOGLE_PLACES_SETUP.md`. No Google Places secret is required.
 3. Configure the app's Supabase URL and publishable key. Configure the Android Maps key separately for native map tiles.
 
 Remote push notifications, live courier GPS and Google Calendar event creation are not implemented. The labs cover in-app data, Camera, GPS, local storage and testing but do not teach a remote push-notification implementation. The activity feed therefore displays saved order/group activity only.

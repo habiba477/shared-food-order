@@ -1,5 +1,3 @@
-// Step 5 verification: pure helpers for the map and the geocoding review tool.
-// No network access and no Google API is used here.
 import { providers } from '../src/data/mockData';
 import { getDistanceLabel, groupByLocation } from '../src/utils/geo';
 import { summarizeGeocodeResponse } from '../src/utils/geocoding';
@@ -9,7 +7,7 @@ describe('groupByLocation', () => {
     const { groups, withoutCoordinates } = groupByLocation(providers);
 
     expect(withoutCoordinates).toEqual([]);
-    expect(groups).toHaveLength(4); // New Cairo, Madinaty, El Sherouk, Lotus area
+    expect(groups).toHaveLength(4);
     const madinaty = groups.find((g) => g.providers.some((p) => p.providerId === 'p2'));
     expect(madinaty.providers.map((p) => p.providerId)).toEqual(['p2', 'p5']);
     expect(madinaty.coordinate).toEqual({ latitude: 30.1, longitude: 31.64 });
@@ -42,7 +40,7 @@ describe('getDistanceLabel', () => {
 });
 
 describe('summarizeGeocodeResponse (geocoding investigation tool)', () => {
-  const provider = providers[0]; // Cairo Koshary House, demo point 30.01, 31.49
+  const provider = providers[0];
   const okResponse = (type, partial = false) => ({
     status: 'OK',
     results: [

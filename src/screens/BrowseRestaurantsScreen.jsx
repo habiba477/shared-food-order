@@ -1,3 +1,4 @@
+
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AppButton from '../components/AppButton';
 import CuisineChip from '../components/CuisineChip';
@@ -44,11 +45,13 @@ export default function BrowseRestaurantsScreen({
     return (
       <>
         <Text style={styles.count} accessibilityLiveRegion="polite">
-          {state.count} {state.count === 1 ? 'restaurant' : 'restaurants'}
+          {state.count}{' '}
+          {state.count === 1 ? 'restaurant' : 'restaurants'}
         </Text>
+
         {state.showMap ? (
           <RestaurantMap
-            maps={state.map.mapsModule}
+            mapAvailable={state.map.available}
             groups={state.map.groups}
             unmappedRestaurants={state.map.unmappedRestaurants}
             selectedGroup={state.map.selectedGroup}
@@ -67,20 +70,42 @@ export default function BrowseRestaurantsScreen({
             keyExtractor={(row) => row.restaurant.providerId}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ItemSeparatorComponent={() => (
+              <View style={styles.separator} />
+            )}
             ListEmptyComponent={
               <EmptyState
-                title="No restaurants found"
-                message="Try a different name or cuisine."
-                actionLabel={state.hasFilters ? 'Clear search and filters' : undefined}
-                onAction={actions.clearFilters}
+                title={
+                  state.nearest
+                    ? `No restaurants within ${state.maxNearestDistanceKm} km`
+                    : 'No restaurants found'
+                }
+                message={
+                  state.nearest
+                    ? `No restaurants with usable coordinates were found within ${state.maxNearestDistanceKm} km of your current location. You can turn off Nearest to you to see all restaurants.`
+                    : 'Try a different name or cuisine.'
+                }
+                actionLabel={
+                  state.nearest
+                    ? 'Show all restaurants'
+                    : state.hasFilters
+                      ? 'Clear search and filters'
+                      : undefined
+                }
+                onAction={
+                  state.nearest
+                    ? actions.toggleNearest
+                    : actions.clearFilters
+                }
               />
             }
             renderItem={({ item }) => (
               <RestaurantCard
                 provider={item.restaurant}
                 distanceLabel={item.distanceLabel}
-                onPress={() => actions.openRestaurant(item.restaurant.providerId)}
+                onPress={() =>
+                  actions.openRestaurant(item.restaurant.providerId)
+                }
               />
             )}
           />
@@ -92,6 +117,7 @@ export default function BrowseRestaurantsScreen({
   return (
     <ScreenContainer className="flex-1">
       <ScreenHeader title="Restaurants" onBack={actions.goBack} />
+
       <View style={styles.controls}>
         <SearchBar
           value={state.query}
@@ -99,12 +125,14 @@ export default function BrowseRestaurantsScreen({
           autoFocus={autoFocusSearch}
           maxLength={state.maxQueryLength}
         />
+
         {state.queryError ? (
           <View style={styles.validation}>
             <FormMessage message={state.queryError} />
           </View>
         ) : null}
       </View>
+
       <View>
         <ScrollView
           horizontal
@@ -112,7 +140,12 @@ export default function BrowseRestaurantsScreen({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.chips}
         >
-          <CuisineChip label="All" selected={state.cuisine === null} onPress={() => actions.selectCuisine(null)} />
+          <CuisineChip
+            label="All"
+            selected={state.cuisine === null}
+            onPress={() => actions.selectCuisine(null)}
+          />
+
           {state.cuisines.map((item) => (
             <CuisineChip
               key={item.name}
@@ -124,33 +157,62 @@ export default function BrowseRestaurantsScreen({
           ))}
         </ScrollView>
       </View>
+
       <View style={styles.sortRow}>
         <CuisineChip
           label={state.locating ? 'Locating…' : 'Nearest to you'}
           selected={state.nearest}
           onPress={actions.toggleNearest}
         />
-        <CuisineChip label="List" selected={state.viewMode === 'list'} onPress={() => actions.setViewMode('list')} />
-        <CuisineChip label="Map" selected={state.viewMode === 'map'} onPress={() => actions.setViewMode('map')} />
+
+        <CuisineChip
+          label="List"
+          selected={state.viewMode === 'list'}
+          onPress={() => actions.setViewMode('list')}
+        />
+
+        <CuisineChip
+          label="Map"
+          selected={state.viewMode === 'map'}
+          onPress={() => actions.setViewMode('map')}
+        />
+
         {state.nearest ? (
           <Text style={styles.sortNote}>
-            Sorted by distance from you. Distances are approximate (demo area locations).
+            Sorted by distance · within {state.maxNearestDistanceKm} km
+            of your location.
           </Text>
         ) : null}
       </View>
+
       <View style={styles.nearbyButton}>
-        <AppButton title="Find nearby restaurants" variant="secondary" onPress={onNearbyPress} />
+        <AppButton
+          title="Find nearby restaurants"
+          variant="secondary"
+          onPress={onNearbyPress}
+        />
       </View>
+
       {state.locationError ? (
         <View style={styles.locationError}>
           <FormMessage message={state.locationError.message} />
+
           {state.locationAction === 'openSettings' ? (
-            <AppButton title="Open settings" variant="secondary" onPress={actions.openLocationSettings} />
+            <AppButton
+              title="Open settings"
+              variant="secondary"
+              onPress={actions.openLocationSettings}
+            />
           ) : state.locationAction === 'retry' ? (
-            <AppButton title="Try again" variant="secondary" onPress={actions.retryLocation} />
+            <AppButton
+              title="Try again"
+              variant="secondary"
+              onPress={actions.retryLocation}
+            />
           ) : null}
         </View>
       ) : null}
+
       {renderBody()}
     </ScreenContainer>
   );
@@ -183,7 +245,10 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.textMuted,
   },
-  nearbyButton: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  nearbyButton: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
   locationError: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
@@ -200,6 +265,7 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
+    flexGrow: 1,
   },
   separator: {
     height: spacing.sm + 2,

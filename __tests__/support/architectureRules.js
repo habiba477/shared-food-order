@@ -1,22 +1,8 @@
-// Engine and configuration for the MVVM architecture guard (used by architecture.test.js).
-//
-// Imports are read from the real syntax tree (Babel parser), NOT with regular expressions, so an
-// import mentioned in a comment, a string or a template literal is never reported, while every real
-// form is: `import`, `export ... from`, `require(...)`, and dynamic `import(...)`.
-//
-// To guard a new screen: add its file to SCREEN_VIEWMODELS below (and create its ViewModel in
-// src/viewmodels, which is discovered automatically). To add a rule: add an entry to RULES.
 import { parse } from '@babel/parser';
 import fs from 'fs';
 import path from 'path';
 
 export const ROOT = path.resolve(__dirname, '..', '..');
-
-// ---------------------------------------------------------------------------
-// Configuration
-// ---------------------------------------------------------------------------
-
-// Student 1's and Student 2's (group ordering) screens and the ViewModel each one must use.
 export const SCREEN_VIEWMODELS = {
   'src/screens/LoginScreen.jsx': 'src/viewmodels/useLoginViewModel',
   'src/screens/SignUpScreen.jsx': 'src/viewmodels/useSignUpViewModel',
@@ -42,25 +28,12 @@ export const SCREEN_VIEWMODELS = {
   'src/screens/ComplaintsScreen.jsx': 'src/viewmodels/useComplaintViewModel',
   'src/screens/SavedAddressesScreen.jsx': 'src/viewmodels/useSavedAddressesViewModel',
 };
-
-// Presentation components that must be pure Views (everything arrives through props).
 export const PURE_VIEW_COMPONENTS = [
   'src/components/RestaurantMap.jsx',
   'src/components/RestaurantLocationMap.jsx',
 ];
-
-// Presentation-only hooks a View may use (UI lifecycle, no business logic or data access).
 export const PRESENTATION_HOOKS = ['src/hooks/useMapLoadState'];
 
-/**
- * A rule says which imports the files it covers may contain.
- *  allowLayers   project layers (first folder under src/) that may be imported
- *  forbidLayers  alternative to allowLayers: everything is allowed except these layers
- *  allowPackages npm packages that may be imported (omit with forbidLayers to allow any)
- *  allowFiles    individual project files allowed even though their layer is not (path without extension)
- *  allowAssets   whether images/fonts/etc. may be imported
- *  exceptions    documented, narrowly scoped allowances: { from, target, reason }
- */
 export const RULES = [
   {
     id: 'screens',
@@ -120,10 +93,6 @@ export const RULES = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Import extraction (syntax tree, not text search)
-// ---------------------------------------------------------------------------
-
 function walk(node, visit) {
   if (Array.isArray(node)) {
     node.forEach((child) => walk(child, visit));
@@ -146,7 +115,6 @@ function staticString(node) {
   return null;
 }
 
-/** Every module a source file imports: [{ specifier | null, kind, line }]. null = not statically known. */
 export function listImports(source) {
   const ast = parse(source, { sourceType: 'module', plugins: ['jsx'] });
   const found = [];
@@ -177,10 +145,6 @@ export function listImports(source) {
   return found;
 }
 
-// ---------------------------------------------------------------------------
-// Resolution and classification
-// ---------------------------------------------------------------------------
-
 const ASSET_EXTENSION = /\.(png|jpe?g|gif|webp|bmp|ico|svg|ttf|otf|woff2?|mp3|mp4|wav|mov)$/i;
 
 function packageName(specifier) {
@@ -188,11 +152,6 @@ function packageName(specifier) {
   return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
 
-/**
- * Classifies one import of `fromFile` (repo-relative, posix). Handles relative paths and the
- * common root aliases (`@/x`, `~/x` and `src/x` all mean src/x).
- * Returns { type: 'package' | 'project' | 'asset', ... }.
- */
 export function classify(fromFile, specifier) {
   if (ASSET_EXTENSION.test(specifier)) return { type: 'asset', specifier };
 
@@ -217,11 +176,6 @@ export function classify(fromFile, specifier) {
   return { type: 'project', target: withoutExtension, layer, specifier };
 }
 
-// ---------------------------------------------------------------------------
-// Rule checking
-// ---------------------------------------------------------------------------
-
-/** Violations (human-readable strings) of `rule` in the given source text. */
 export function checkSource(source, filename, rule) {
   const violations = [];
 
@@ -246,8 +200,6 @@ export function checkSource(source, filename, rule) {
       }
       return;
     }
-
-    // project file
     const excepted = (rule.exceptions ?? []).some((e) => e.from === filename && e.target === info.target);
     const fileAllowed = (rule.allowFiles ?? []).includes(info.target);
     if (excepted || fileAllowed) return;
@@ -265,10 +217,6 @@ export function checkSource(source, filename, rule) {
 
   return violations;
 }
-
-// ---------------------------------------------------------------------------
-// File system helpers (repo-relative posix paths)
-// ---------------------------------------------------------------------------
 
 export function readSource(relativePath) {
   return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -290,7 +238,6 @@ export function listFiles(relativeDir) {
   return out.sort();
 }
 
-/** Violations of one rule across all of its real files. */
 export function checkRule(rule) {
   return rule.files().flatMap((file) => checkSource(readSource(file), file, rule));
 }

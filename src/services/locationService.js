@@ -2,13 +2,6 @@ import * as Location from 'expo-location';
 import { ERROR_CODES, fail, ok } from '../utils/errors';
 import { isValidCoordinate } from '../utils/geo';
 
-// Device location (GPS) service. Foreground permission only: no background
-// location is ever requested. Nothing here runs automatically; callers must
-// invoke getCurrentCoordinates() from a user action.
-//
-// Returns a Result: ok({ latitude, longitude, accuracy }) or fail(code).
-// It never throws.
-
 const LOCATION_TIMEOUT_MS = 15000;
 
 function withTimeout(promise, ms) {
@@ -18,9 +11,6 @@ function withTimeout(promise, ms) {
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
-
-// Asks for foreground permission if it has not been decided yet.
-// Resolves to { granted: boolean, canAskAgain: boolean }.
 export async function requestLocationPermission() {
   const current = await Location.getForegroundPermissionsAsync();
   if (current.granted) {
@@ -82,13 +72,9 @@ export async function getCurrentCoordinates({ timeoutMs = LOCATION_TIMEOUT_MS } 
       accuracy: typeof coords.accuracy === 'number' ? coords.accuracy : null,
     });
   } catch (error) {
-    // Native errors (GPS off mid-request, timeout, etc.): never shown raw.
     return fail(ERROR_CODES.LOCATION_UNAVAILABLE);
   }
 }
-
-// True only if foreground permission is ALREADY granted. Never shows a prompt and
-// never reads the position; used to decide whether the map may show the blue dot.
 export async function hasLocationPermission() {
   try {
     const current = await Location.getForegroundPermissionsAsync();
@@ -96,4 +82,27 @@ export async function hasLocationPermission() {
   } catch {
     return false;
   }
+}
+export async function reverseGeocodeAddress(coordinate) {
+  if (!isValidCoordinate(coordinate)) {
+    return '';
+  }
+
+  const results = await Location.reverseGeocodeAsync(coordinate);
+  const place = results?.[0];
+
+  if (!place) {
+    return '';
+  }
+
+  return [
+    place.street,
+    place.name && place.name !== place.street ? place.name : null,
+    place.district || place.subregion,
+    place.city,
+    place.region,
+  ]
+    .filter(Boolean)
+    .filter((value, index, values) => values.indexOf(value) === index)
+    .join(', ');
 }
