@@ -52,8 +52,6 @@ jest.mock('../src/services/authService', () => ({
   updateUserProfile: jest.fn(async (user) => user),
 }));
 
-// Run navigation tests in offline/local mode.
-// Do not connect to the real Supabase project.
 jest.mock('../src/services/supabase', () => ({
   isSupabaseConfigured: false,
   supabase: null,
@@ -97,7 +95,6 @@ let alertSpy;
 
 
 beforeEach(() => {
-  // Give every navigation test a clean local database.
   mockDatabaseState.carts.clear();
   mockDatabaseState.groups.length = 0;
   mockDatabaseState.orders.length = 0;
