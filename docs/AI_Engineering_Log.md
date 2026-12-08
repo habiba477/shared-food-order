@@ -1,6 +1,6 @@
-# AI Engineering Log - Student 1 (UC1 Browse Restaurants, UC2 View Menu)
+# AI Engineering Log – Student 1 (UC1 Browse Restaurants, UC2 View Menu)
 
-Tool: an AI coding assistant. Entries record what actually happened.
+Tool: Claude Code (model: Claude Sonnet 5.5). Entries record what actually happened.
 Generated code is stored in the files listed; paste the final code from those files into the report.
 
 > TODO (student): the prompts for Entries 1 and 2 must be pasted **verbatim** from your own
@@ -8,9 +8,9 @@ Generated code is stored in the files listed; paste the final code from those fi
 
 ---
 
-## Entry 1 - Project inspection and Phase 2 plan
+## Entry 1 – Project inspection and Phase 2 plan
 
-**Prompt:** Master brief "PHASE 2 IMPLEMENTATION - STUDENT 1 (UC1 & UC2)": inspect the project,
+**Prompt:** Master brief "PHASE 2 IMPLEMENTATION – STUDENT 1 (UC1 & UC2)": inspect the project,
 do not modify code, report architecture, UC1/UC2 status, missing requirements, plan and files.
 *(Paste full text here.)*
 
@@ -33,7 +33,7 @@ could decide on scope. I confirmed the findings against the files.
 
 ---
 
-## Entry 2 - Step 0 and Step 1: tooling, async repository, validation, errors
+## Entry 2 – Step 0 and Step 1: tooling, async repository, validation, errors
 
 **Prompt:** Approved decisions (mock data kept, must be replaceable by a real backend without
 rewriting screens; no Firebase/DB/backend; Option A Google Maps; Android phone; no hardcoded key;
@@ -61,7 +61,7 @@ where AI saves time; the architecture decision (data-source injection) was revie
 
 ---
 
-## Entry 3 - Step 2: UC1 Browse Restaurants screen
+## Entry 3 – Step 2: UC1 Browse Restaurants screen
 
 **Prompt:** Approved Step 1 and asked for Step 2: loading state, error state with Retry, empty
 state, search validation and sanitization, debounced search, proper clearing, keep cuisine filters,
@@ -95,7 +95,7 @@ the hook and tests quickly, and I verified the key behaviour with the mutation c
 
 ---
 
-## Entry 4 - Step 3: UC2 View Menu (MenuScreen, RestaurantDetailsScreen)
+## Entry 4 – Step 3: UC2 View Menu (MenuScreen, RestaurantDetailsScreen)
 
 **Prompt:** Approved Step 2 and asked for Step 3: MenuScreen fetching through the async repository
 with loading, correct restaurant name, categories, names/descriptions/prices, existing SectionList and
@@ -115,7 +115,7 @@ Android bundle; update this log; no GPS/Maps yet; stop afterwards. *(Paste full 
 
 **Critical analysis & adaptation:** *(Fill in your own review.)* Facts from the session:
 - The old bug: `restaurantAvailable = provider ? provider.isAvailable : true` made an unknown restaurant "available". It is replaced by a default of `false`.
-- First test run: 40 passed, 1 failed. The failure was a flaw in my test, not the app: `await render` already flushed an instantly failing mock, so the loading state could not be observed. I rewrote that test to hold the request open, check "Loading restaurant...", then reject. No app code was changed for it.
+- First test run: 40 passed, 1 failed. The failure was a flaw in my test, not the app: `await render` already flushed an instantly failing mock, so the loading state could not be observed. I rewrote that test to hold the request open, check "Loading restaurant…", then reject. No app code was changed for it.
 - Mutation check: I removed the "restaurant not found" check in `fetchMenu` (so an unknown ID returned an empty available menu); 3 tests failed. I restored the file and all tests passed again.
 - Indentation of the `SectionList` block in `MenuScreen.jsx` is not re-indented after wrapping it in `{menu && (...)}` (cosmetic only).
 - Not yet verified: behaviour on the real Android phone.
@@ -130,7 +130,7 @@ the state handling and a broad test matrix quickly, and I checked it with a muta
 
 ---
 
-## Entry 5 - Step 4: Device GPS feature, "Nearest to you" (UC1)
+## Entry 5 – Step 4: Device GPS feature, "Nearest to you" (UC1)
 
 **Prompt:** Approved Step 3 and asked for Step 4: a "Find Restaurants Near Me" feature inside Browse
 Restaurants using expo-location (installed with `npx expo install`, SDK 57); foreground permission only,
@@ -174,7 +174,7 @@ the data policy (demo coordinates must be labelled) and I will verify the real b
 
 ---
 
-## Entry 6 - Step 5: Google Maps (react-native-maps) in Browse Restaurants
+## Entry 6 – Step 5: Google Maps (react-native-maps) in Browse Restaurants
 
 **Prompt:** Approved Step 4 at implementation/automated-test level; keep demo coordinates clearly
 labelled as approximate. Prepare Step 5: an interactive Google Map (react-native-maps, Google provider,
@@ -223,7 +223,7 @@ create the key, build the app and verify the map on my phone myself.
 
 ---
 
-## Entry 7 - GPS "nothing happens" diagnostic instrumentation
+## Entry 7 – GPS "nothing happens" diagnostic instrumentation
 
 **Prompt:** After testing "Nearest to you" on a physical Android phone in Expo Go (permission already
 granted, nothing visible happened), asked the assistant to diagnose the root cause by tracing the whole
@@ -247,7 +247,7 @@ was the honest way to locate the stopping point.
 
 ---
 
-## Entry 8 - MVVM architecture audit, Git investigation and migration proposal
+## Entry 8 – MVVM architecture audit, Git investigation and migration proposal
 
 **Prompt:** Professor feedback (Phase 1): MVVM described but not implemented; architecture is the
 foundation of Phase 2; monolith risk. Asked for an audit of Student 1's four screens, then (after
@@ -272,7 +272,7 @@ real separation of concerns.
 
 ---
 
-## Entry 9 - MVVM Stage 1: Models and repository integration
+## Entry 9 – MVVM Stage 1: Models and repository integration
 
 **Prompt:** Authorised the six migration stages, starting with Stage 1 (Models and repository
 integration), with restrictions: do not modify App.jsx or other students' code, keep sync repository
@@ -304,7 +304,7 @@ decisions (what belongs in a model versus the repository) were reviewed by me.
 
 ---
 
-## Entry 10 - MVVM Stage 2: Menu ViewModel and MenuScreen as a View (UC2)
+## Entry 10 – MVVM Stage 2: Menu ViewModel and MenuScreen as a View (UC2)
 
 **Prompt:** Approved Stage 1 and authorised Stage 2: create `src/viewmodels/useMenuViewModel.js` and
 refactor `src/screens/MenuScreen.jsx`. The ViewModel must own fetching, loading/success/error, invalid and
@@ -341,7 +341,7 @@ mutation checks plus the unchanged screen tests were my evidence that behaviour 
 
 ---
 
-## Entry 11 - MVVM Stage 3: Restaurant Details ViewModel and View
+## Entry 11 – MVVM Stage 3: Restaurant Details ViewModel and View
 
 **Prompt:** Approved Stage 2 and authorised Stage 3: create `src/viewmodels/useRestaurantDetailsViewModel.js`
 and refactor `src/screens/RestaurantDetailsScreen.jsx` into a pure View. The ViewModel must own fetching of
@@ -380,7 +380,7 @@ design choices (where the guard belongs, removing the duplicate rule).
 
 ---
 
-## Entry 12 - MVVM Stage 4: Browse ViewModel, Browse View and pure RestaurantMap
+## Entry 12 – MVVM Stage 4: Browse ViewModel, Browse View and pure RestaurantMap
 
 **Prompt:** Approved Stage 3 and authorised Stage 4, the largest stage: create
 `useBrowseRestaurantsViewModel` (search + validation + debounce, cuisine filters, restaurant data with
@@ -420,7 +420,7 @@ and mutation checks were my evidence that behaviour was preserved.
 
 ---
 
-## Entry 13 - MVVM Stage 5: Home ViewModel and View
+## Entry 13 – MVVM Stage 5: Home ViewModel and View
 
 **Prompt:** Approved Stage 4 and authorised Stage 5: create `src/viewmodels/useHomeViewModel.js` and refactor
 `HomeScreen.jsx` into a pure View. The ViewModel owns fetching featured restaurants and cuisines through the async
@@ -460,7 +460,7 @@ renders and mutation checks were my evidence that behaviour and signatures were 
 
 ---
 
-## Entry 14 - MVVM Stage 6: architecture guard test, real-App navigation journeys, MVVM documentation
+## Entry 14 – MVVM Stage 6: architecture guard test, real-App navigation journeys, MVVM documentation
 
 **Prompt:** Approved Stage 5 and authorised Stage 6 (audit, no unnecessary refactoring): (1) `__tests__/architecture.test.js`
 that automatically enforces the boundaries (Views must not import repositories, data sources, services or business logic;
@@ -501,7 +501,7 @@ navigation code were my evidence. The journeys also found a real defect that uni
 
 ---
 
-## Entry 15 - Final verification of Stage 6 (no application code changed)
+## Entry 15 – Final verification of Stage 6 (no application code changed)
 
 **Prompt:** Before closing Stage 6, perform a focused verification (no new features, no refactoring): inspect the cart-defect
 tests and explain them (mechanism, intended vs current behaviour, how Jest reports them, what happens after a fix, whether the

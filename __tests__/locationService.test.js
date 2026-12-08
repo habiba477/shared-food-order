@@ -38,6 +38,7 @@ function setup({
 
   Location.hasServicesEnabledAsync.mockResolvedValue(services);
 
+  // No cached location: let the service request the current position.
   Location.getLastKnownPositionAsync.mockResolvedValue(null);
 
   Location.getCurrentPositionAsync.mockResolvedValue(pos);

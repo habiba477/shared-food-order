@@ -50,6 +50,8 @@ export function withDistances(providers, origin) {
     .map((entry) => entry.provider);
 }
 
+// Filters already-calculated distances without recalculating them.
+// Invalid or unavailable distances are excluded from nearby results.
 export function filterWithinDistance(
   providers,
   maxDistanceKm = MAX_NEAREST_DISTANCE_KM,
@@ -88,6 +90,7 @@ export function getDistanceLabel(provider) {
 
   if (!distance) return 'Distance unavailable';
 
+  // Demo-district coordinates are approximate, not verified venue pins.
   return provider.locationSource === 'demo-district'
     ? `~${distance}`
     : distance;

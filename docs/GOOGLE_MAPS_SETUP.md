@@ -105,7 +105,7 @@ and open the app on the phone.
 ## 6. How to verify on the phone (record the results honestly)
 
 1. In Expo Go or the Akeela development build, log in, open **Browse**, tap **Map**.
-2. Expected: "Loading map...", then a Google map with up to 4 orange markers (the demo points).
+2. Expected: "Loading map…", then a Google map with up to 4 orange markers (the demo points).
 3. Pan, pinch-zoom: it must be interactive.
 4. Tap a marker: a panel lists the restaurant(s) at that point with the note
    "Approximate area location (demo data)". Tap a card: restaurant details open.

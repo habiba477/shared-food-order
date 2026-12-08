@@ -69,6 +69,8 @@ export default function useBrowseRestaurantsViewModel({
   const [nearest, setNearest] = useState(false);
   const nearestRequestPending = useRef(false);
 
+  // Sorting and the 15 km geographic filter are applied only when
+  // Nearest to you is active and actual device coordinates exist.
   const displayed = useMemo(() => {
     if (!results || !nearest || !location) {
       return results;
@@ -92,6 +94,7 @@ export default function useBrowseRestaurantsViewModel({
       return;
     }
 
+    // Reuse coordinates already obtained when the map opened.
     if (location) {
       nearestRequestPending.current = false;
       setNearest(true);
@@ -112,6 +115,8 @@ export default function useBrowseRestaurantsViewModel({
   const handleLocationRetry = async () => {
     const located = await locate();
 
+    // Only enable distance filtering if the original request was
+    // made by the Nearest to you action.
     if (located && nearestRequestPending.current) {
       setNearest(true);
       nearestRequestPending.current = false;
@@ -122,6 +127,7 @@ export default function useBrowseRestaurantsViewModel({
   const [selectedGroupKey, setSelectedGroupKey] = useState(null);
   const mapLocationAttempted = useRef(false);
 
+  // Retrieve the device's real coordinates when the Map view opens.
   useEffect(() => {
     if (view !== 'map') {
       mapLocationAttempted.current = false;
@@ -185,6 +191,8 @@ export default function useBrowseRestaurantsViewModel({
 
   const status = error ? 'error' : results ? 'ready' : 'loading';
 
+  // Count reflects the restaurants actually displayed, not the
+  // unfiltered repository result.
   const count = displayed?.length ?? 0;
 
   const locationAction = !locationError
@@ -237,6 +245,7 @@ export default function useBrowseRestaurantsViewModel({
         ),
         userLocation: location,
 
+        // Only display the blue marker when real coordinates exist.
         showUserLocation: Boolean(location),
       },
     },
@@ -257,6 +266,7 @@ export default function useBrowseRestaurantsViewModel({
         try {
           Promise.resolve(openAppSettings()).catch(() => {});
         } catch {
+          // Ignore errors if the device cannot open application settings.
         }
       },
 

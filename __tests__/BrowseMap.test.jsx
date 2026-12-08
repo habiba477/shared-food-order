@@ -229,6 +229,7 @@ describe('user location on the map', () => {
     expect(getCurrentCoordinates).toHaveBeenCalledTimes(1);
     expect(mockMapProps.userLocation).toEqual(coordinates);
 
+    // The 15 km Nearest filter leaves two distinct restaurant locations.
     expect(screen.getAllByTestId(/^marker-/)).toHaveLength(2);
     expect(screen.getByTestId('marker-Nile Grill, Burger Yard')).toBeTruthy();
     expect(
